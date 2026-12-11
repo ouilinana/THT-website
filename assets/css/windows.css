@@ -1,0 +1,4 @@
+/* WINDOWS : Anton sur toute la page (sauf le bandeau), noir et bleu électrique. */
+@font-face { font-family:'Anton'; src:url(/assets/fonts/anton-400.woff2) format('woff2'); font-weight:400; font-display:swap; }
+body { font-family:'Anton',sans-serif !important; }
+[style*="Bebas Neue"], [style*="IBM Plex Mono"] { font-family:'Anton',sans-serif !important; }

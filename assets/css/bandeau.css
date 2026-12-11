@@ -1,0 +1,8 @@
+/* Bandeau du haut : identique sur toutes les pages, quelle que soit la charte de la page. */
+@font-face { font-family:'Bandeau Display'; src:url(/assets/fonts/bebas-neue-400.woff2) format('woff2'); font-weight:400; font-display:swap; }
+@font-face { font-family:'Bandeau Mono'; src:url(/assets/fonts/ibm-plex-mono-400.woff2) format('woff2'); font-weight:400; font-display:swap; }
+[style*="position: sticky"] { background:rgba(8,9,12,.92) !important; border-bottom:1px solid rgba(233,236,242,.12) !important; }
+[style*="position: sticky"] [style*="Bebas Neue"] { font-family:'Bandeau Display',sans-serif !important; }
+[style*="position: sticky"] [style*="IBM Plex Mono"],
+[style*="position: sticky"] [style*="IBM Plex Mono"] a,
+[style*="position: sticky"] [style*="IBM Plex Mono"] span { font-family:'Bandeau Mono',monospace !important; }

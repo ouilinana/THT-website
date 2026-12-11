@@ -1,0 +1,4 @@
+/* Charte générique : accueil, contact, ateliers. Noir, blanc et gris, sans couleur d'accent. */
+[style*="rgb(94, 201, 255)"] { color:#e9ecf2 !important; border-color:rgba(233,236,242,.55) !important; }
+[style*="rgb(138, 216, 255)"], [style*="rgb(255, 138, 128)"] { color:#e9ecf2 !important; }
+[style*="background: rgb(94, 201, 255)"] { background:#e9ecf2 !important; color:#08090c !important; }
