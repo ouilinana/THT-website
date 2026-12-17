@@ -1216,68 +1216,96 @@ def mobile_responsive_css() -> str:
       line-height: 1.05 !important;
       max-width: 100% !important;
     }}
-    [data-screen-label] div[style*="display:grid"] {{
+    /* DC/React serializes inline styles with spaces (display: grid, not display:grid). */
+    [data-screen-label] div[style*="grid-template-columns"],
+    [data-screen-label] section[style*="grid-template-columns"] {{
       display: grid !important;
       grid-template-columns: 1fr !important;
       width: 100% !important;
       max-width: 100% !important;
-    }}
-    [data-screen-label] div[style*="display:flex"]:not([style*="flex-direction:column"]) {{
-      flex-direction: column !important;
-      align-items: stretch !important;
-      flex-wrap: nowrap !important;
-    }}
-    [data-screen-label] img {{
-      max-width: 100% !important;
-      height: auto !important;
-    }}
-    div[style*="min-width:1100px"] {{
       min-width: 0 !important;
-      width: 100% !important;
-      max-width: 100% !important;
     }}
-    div[style*="display:grid"][style*="grid-template-columns"] {{
-      display: grid !important;
-      grid-template-columns: 1fr !important;
-      width: 100% !important;
-      max-width: 100% !important;
-    }}
-    div[style*="display:grid"][style*="grid-template-columns"] > div {{
+    [data-screen-label] div[style*="grid-template-columns"] > *,
+    [data-screen-label] section[style*="grid-template-columns"] > * {{
       width: 100% !important;
       max-width: 100% !important;
       min-width: 0 !important;
       border-right: none !important;
     }}
-    div[style*="display:flex"]:not([style*="flex-direction:column"]) {{
+    [data-screen-label] div[style*="display: flex"]:not([style*="flex-direction: column"]):not([style*="flex-direction:column"]):not([style*="position: sticky"]):not([style*="position:sticky"]):not([style*="position: absolute"]):not([style*="position:absolute"]),
+    [data-screen-label] div[style*="display:flex"]:not([style*="flex-direction:column"]):not([style*="flex-direction: column"]):not([style*="position:sticky"]):not([style*="position: sticky"]):not([style*="position:absolute"]):not([style*="position: absolute"]) {{
+      flex-direction: column !important;
+      align-items: stretch !important;
+      flex-wrap: nowrap !important;
+      width: 100% !important;
+      max-width: 100% !important;
+      min-width: 0 !important;
+    }}
+    [data-screen-label] div[style*="display: flex"][style*="gap: 20px"][style*="padding: 14px"],
+    [data-screen-label] div[style*="display:flex"][style*="gap:20px"][style*="padding:14px"] {{
+      flex-direction: column !important;
+      align-items: flex-start !important;
+      gap: 8px !important;
+    }}
+    [data-screen-label] div[style*="position: sticky"],
+    [data-screen-label] div[style*="position:sticky"] {{
+      flex-wrap: wrap !important;
+      justify-content: flex-start !important;
+      align-items: center !important;
+      gap: 10px 12px !important;
+      padding: 12px 16px !important;
+      width: 100% !important;
+      max-width: 100% !important;
+      box-sizing: border-box !important;
+    }}
+    [data-screen-label] div[style*="position: sticky"] > *,
+    [data-screen-label] div[style*="position:sticky"] > * {{
+      flex: 0 1 auto !important;
+      max-width: 100% !important;
+    }}
+    [data-screen-label] div[style*="gap: 24px"],
+    [data-screen-label] div[style*="gap:24px"] {{
       flex-wrap: wrap !important;
       max-width: 100% !important;
     }}
-    div[style*="display:grid;grid-template-columns:1.2fr"],
-    div[style*="display:grid;grid-template-columns:1fr 1fr"],
-    div[style*="display:grid;grid-template-columns:360px"] {{
-      grid-template-columns: 1fr !important;
-    }}
-    div[style*="display:grid"][style*="grid-template-columns:repeat(3"],
-    div[style*="display:grid"][style*="grid-template-columns:repeat(4"],
-    div[style*="display:grid"][style*="grid-template-columns:1fr 1fr"],
-    div[style*="display:grid"][style*="grid-template-columns:1.15fr"],
-    div[style*="display:grid"][style*="grid-template-columns:1.25fr"],
-    div[style*="display:grid"][style*="grid-template-columns:360px"],
-    a[style*="display:block"][style*="height:420px"] {{
-      flex: 1 1 100% !important;
-      width: 100% !important;
-      max-width: 100% !important;
-    }}
-    a[style*="height:420px"] {{
+    [data-screen-label] a[style*="height: 420px"],
+    [data-screen-label] a[style*="height:420px"] {{
+      display: block !important;
       height: auto !important;
       min-height: 220px !important;
+      width: 100% !important;
+      max-width: 100% !important;
+      border-right: none !important;
+    }}
+    [data-screen-label] span[style*="flex: 0 0"],
+    [data-screen-label] span[style*="flex:0 0"],
+    [data-screen-label] span[style*="width: 120px"],
+    [data-screen-label] span[style*="width:120px"],
+    [data-screen-label] span[style*="width: 90px"],
+    [data-screen-label] span[style*="width:90px"] {{
+      width: auto !important;
+      flex: 1 1 100% !important;
+      max-width: 100% !important;
+    }}
+    [data-screen-label] img {{
+      max-width: 100% !important;
+      height: auto !important;
+    }}
+    div[style*="min-width:1100px"],
+    div[style*="min-width: 1100px"] {{
+      min-width: 0 !important;
+      width: 100% !important;
+      max-width: 100% !important;
     }}
     div[style*="justify-content:space-between"]:not([style*="position:absolute"]) {{
       flex-direction: column !important;
       align-items: flex-start !important;
       gap: 12px !important;
     }}
-    div[style*="position:absolute"][style*="justify-content:space-between"] {{
+    [data-screen-label] div[style*="position: absolute"][style*="justify-content: space-between"],
+    [data-screen-label] div[style*="position:absolute"][style*="justify-content:space-between"],
+    [data-screen-label] div[style*="position: absolute"][style*="display: flex"],
+    [data-screen-label] div[style*="position:absolute"][style*="display:flex"] {{
       flex-direction: column !important;
       align-items: flex-start !important;
       flex-wrap: nowrap !important;
@@ -1285,37 +1313,31 @@ def mobile_responsive_css() -> str:
       right: 16px !important;
       bottom: 20px !important;
       gap: 16px !important;
+      width: auto !important;
+      max-width: none !important;
+      box-sizing: border-box !important;
+    }}
+    [data-screen-label] div[style*="position: absolute"][style*="justify-content: space-between"] h1,
+    [data-screen-label] div[style*="position:absolute"][style*="justify-content:space-between"] h1 {{
+      max-width: 100% !important;
+      overflow-wrap: anywhere !important;
     }}
     h1[style*="118px"], [style*="font: 400 118px"], [style*="font:400 118px"] {{
       font: clamp(32px, 11.5vw, 118px) / 1.05 "Bebas Neue", sans-serif !important;
       letter-spacing: 0.02em !important;
       max-width: 100% !important;
     }}
-    div[style*="gap:24px"][style*="align-items:center"],
-    div[style*="gap:20px"][style*="align-items:center"] {{
-      flex-wrap: wrap !important;
-      row-gap: 8px !important;
-    }}
-    div[style*="gap:20px"][style*="border-top:1px solid"] {{
-      flex-direction: column !important;
-      align-items: flex-start !important;
-      gap: 8px !important;
-    }}
-    span[style*="width:90px"], span[style*="width:120px"], span[style*="flex:0 0 190px"],
-    span[style*="flex:0 0 130px"], span[style*="flex:0 0 200px"] {{
-      width: auto !important;
-      flex: 1 1 100% !important;
-      max-width: 100% !important;
-    }}
-  [style*="padding:44px"], [style*="padding:56px"] {{
+    [data-screen-label] [style*="padding: 36px"],
+    [data-screen-label] [style*="padding:36px"],
+    [data-screen-label] [style*="padding: 44px"],
+    [data-screen-label] [style*="padding:44px"],
+    [data-screen-label] [style*="padding: 56px"],
+    [data-screen-label] [style*="padding:56px"] {{
       padding-left: 16px !important;
       padding-right: 16px !important;
-    }}
-    div[style*="position:sticky"] {{
-      flex-wrap: wrap !important;
-      padding: 12px 16px !important;
-      gap: 10px !important;
-      row-gap: 8px !important;
+      width: 100% !important;
+      max-width: 100% !important;
+      box-sizing: border-box !important;
     }}
     div[style*="height:640px"], div[style*="height:620px"] {{
       height: min(68vw, 420px) !important;

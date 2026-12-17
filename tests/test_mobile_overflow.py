@@ -34,6 +34,35 @@ PAGES = [
 
 LOCAL = os.environ.get("THT_TEST_BASE_URL", "http://127.0.0.1:8080")
 
+_BBOX_OVERFLOW_JS = """() => {
+  const vw = window.innerWidth;
+  const maxRight = vw + 1;
+  const root = document.querySelector('[data-screen-label]');
+  if (!root) return { missing: true, hits: [] };
+  const hits = [];
+  const walk = (el) => {
+    if (!el || el.tagName === 'SCRIPT' || el.tagName === 'STYLE') return;
+    const cs = getComputedStyle(el);
+    if (cs.display === 'none' || cs.visibility === 'hidden' || Number(cs.opacity) === 0) return;
+    const r = el.getBoundingClientRect();
+    if (r.width < 2 || r.height < 2) return;
+    if (r.right > maxRight) {
+      const label = (el.innerText || el.textContent || '').trim().replace(/\\s+/g, ' ').slice(0, 48);
+      hits.push({
+        tag: el.tagName,
+        right: Math.round(r.right * 10) / 10,
+        w: Math.round(r.width * 10) / 10,
+        label,
+        style: (el.getAttribute('style') || '').slice(0, 80),
+      });
+    }
+    for (const c of el.children) walk(c);
+  };
+  walk(root);
+  hits.sort((a, b) => b.right - a.right);
+  return { missing: false, hits: hits.slice(0, 8) };
+}"""
+
 
 def _server_reachable() -> bool:
     try:
@@ -62,6 +91,15 @@ def test_mobile_scroll_width_within_viewport():
             sw = page.evaluate("() => document.documentElement.scrollWidth")
             if sw > MOBILE_W:
                 overflows.append(f"{path}: scrollWidth={sw}")
+            bbox = page.evaluate(_BBOX_OVERFLOW_JS)
+            if bbox.get("missing"):
+                overflows.append(f"{path}: missing [data-screen-label]")
+            elif bbox.get("hits"):
+                sample = bbox["hits"][0]
+                overflows.append(
+                    f"{path}: bbox right={sample['right']} ({sample['tag']} "
+                    f"\"{sample.get('label', '')}\") +{len(bbox['hits']) - 1} more"
+                )
             if path.rstrip("/") in ("/en", ""):
                 h1_px = page.evaluate(
                     """() => {
