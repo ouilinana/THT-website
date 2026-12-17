@@ -28,3 +28,19 @@ def test_cherche_teaser_only_and_contact_line():
         assert link in template and href in template and snippet in template
         assert "RÉFÉRENCE · SAN FRANCISCO" not in template
         assert "REFERENCE · SAN FRANCISCO" not in template
+        assert ">Vidéos<" not in template and ">Videos<" not in template and ">Videoer<" not in template
+        assert "Bruxelles — Centre culturel Bruegel" not in template
+        assert "San Francisco — Palace of Fine Arts" not in template
+        assert 'iframe src="?rel=' not in template
+        interp = re.search(
+            r"Les interprètes|The performers|Utøverne",
+            template,
+            re.IGNORECASE,
+        )
+        gal = template.find("Galerie") if "Galerie" in template else template.find("Gallery")
+        assert interp and gal > interp.start()
+        between = template[interp.start() : gal]
+        assert not re.search(
+            r'aspect-ratio:16/9;background:#000"></div>',
+            between,
+        ), f"{path}: empty video shell between interpreters and gallery"

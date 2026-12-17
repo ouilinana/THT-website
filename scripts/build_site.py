@@ -95,7 +95,9 @@ class Component extends DCLogic {
     };
     const lang = this.state.lang;
     return {
-      isFr: lang === 'fr', isEn: lang === 'en', isNo: lang === 'no',
+      isFr: lang === 'fr',
+      isEn: lang === 'en' || lang === 'no',
+      isNo: lang === 'no',
       setFr: () => go('fr'), setEn: () => go('en'), setNo: () => go('no'),
     };
   }
@@ -839,14 +841,26 @@ def fix_cherche_videos(html: str, lang: str) -> str:
             html,
             count=1,
         )
-    # Ouili Dec 2025: drop the extra performance captures; keep teaser section only.
-    html = re.sub(
-        r'<div style="font:600 40px \'Josefin Sans\'[^>]*>(?:Vid[ée]os|Videos|Videoer)</div>\s*'
-        r'<div style="display:grid;grid-template-columns:1fr 1fr;gap:28px">.*?</div>\s*',
-        "",
+    html, _n = _OUILI_CHERCHE_VIDEOS_WRAPPER.subn("", html, count=1)
+    if _n == 0:
+        html = re.sub(
+            r'<div style="font:600 40px \'Josefin Sans\'[^>]*>(?:Vid[ée]os|Videos|Videoer)</div>\s*'
+            r'<div style="display:grid;grid-template-columns:1fr 1fr;gap:28px">\s*'
+            r'(?:<div style="display:flex;flex-direction:column;gap:10px">.*?</div>\s*){1,2}'
+            r"</div>\s*",
+            "",
+            html,
+            count=1,
+            flags=re.DOTALL | re.IGNORECASE,
+        )
+    while _ORPHAN_CHERCHE_VIDEO_TILE.search(html):
+        html = _ORPHAN_CHERCHE_VIDEO_TILE.sub("", html, count=1)
+    while _CHERCHE_ORPHAN_EMPTY_VIDEO_SECTION.search(html):
+        html = _CHERCHE_ORPHAN_EMPTY_VIDEO_SECTION.sub("", html, count=1)
+    ouili_teaser = "TjewwAOC488" in html and re.search(
+        r"Josefin Sans'[^>]*>Teaser</div>",
         html,
-        count=1,
-        flags=re.DOTALL,
+        re.IGNORECASE,
     )
     block = _cherche_videos_block_legacy(lang)
     pattern = re.compile(
@@ -854,7 +868,7 @@ def fix_cherche_videos(html: str, lang: str) -> str:
         r'<div style="display:flex;gap:20px;font:400 11px \'IBM Plex Mono\',monospace(?:;margin-top:8px)?">.*?</div>',
         re.DOTALL,
     )
-    if pattern.search(html):
+    if not ouili_teaser and pattern.search(html):
         html = pattern.sub(block, html, count=1)
     html = re.sub(
         r'<div><div style="font:400 11px \'IBM Plex Mono\',monospace;color:rgba\(233,236,242,.55\);margin-bottom:8px;letter-spacing:.08em">'
@@ -1169,6 +1183,11 @@ def fix_trilingual_nav(template: str, active_lang: str) -> str:
 
 
 def upgrade_root_locale_component(template: str) -> str:
+    template = re.sub(
+        r"isFr: lang === 'fr',\s*isEn: lang === 'en'(?! \|\| lang === 'no'),\s*isNo: lang === 'no',",
+        "isFr: lang === 'fr', isEn: lang === 'en' || lang === 'no', isNo: lang === 'no',",
+        template,
+    )
     if "setNo:" in template or "setNo :" in template:
         return template
     if ROOT_LOCALE_COMPONENT_RE.search(template):
@@ -1180,30 +1199,100 @@ def mobile_responsive_css() -> str:
     """Reflow below desktop canvas width; desktop (>=1100px) unchanged."""
     return f"""
   @media (max-width: {MOBILE_MAX_WIDTH_PX}px) {{
-    html, body {{ overflow-x: clip; max-width: 100%; }}
+    html, body {{
+      overflow-x: clip !important;
+      max-width: 100% !important;
+      width: 100% !important;
+    }}
+    * {{ box-sizing: border-box; }}
     [data-screen-label] {{
       min-width: 0 !important;
       width: 100% !important;
       max-width: 100% !important;
-      box-sizing: border-box !important;
+      overflow-x: clip !important;
+    }}
+    [data-screen-label] h1 {{
+      font-size: clamp(32px, 11.5vw, 118px) !important;
+      line-height: 1.05 !important;
+      max-width: 100% !important;
+    }}
+    [data-screen-label] div[style*="display:grid"] {{
+      display: grid !important;
+      grid-template-columns: 1fr !important;
+      width: 100% !important;
+      max-width: 100% !important;
+    }}
+    [data-screen-label] div[style*="display:flex"]:not([style*="flex-direction:column"]) {{
+      flex-direction: column !important;
+      align-items: stretch !important;
+      flex-wrap: nowrap !important;
+    }}
+    [data-screen-label] img {{
+      max-width: 100% !important;
+      height: auto !important;
     }}
     div[style*="min-width:1100px"] {{
       min-width: 0 !important;
+      width: 100% !important;
       max-width: 100% !important;
     }}
     div[style*="display:grid"][style*="grid-template-columns"] {{
-      display: flex !important;
-      flex-direction: column !important;
+      display: grid !important;
+      grid-template-columns: 1fr !important;
       width: 100% !important;
+      max-width: 100% !important;
     }}
-    div[style*="display:flex"][style*="gap:18px"]:not([style*="flex-direction:column"]) {{
-      flex-direction: column !important;
+    div[style*="display:grid"][style*="grid-template-columns"] > div {{
+      width: 100% !important;
+      max-width: 100% !important;
+      min-width: 0 !important;
+      border-right: none !important;
     }}
-    div[style*="justify-content:space-between"][style*="align-items:baseline"] {{
+    div[style*="display:flex"]:not([style*="flex-direction:column"]) {{
       flex-wrap: wrap !important;
+      max-width: 100% !important;
+    }}
+    div[style*="display:grid;grid-template-columns:1.2fr"],
+    div[style*="display:grid;grid-template-columns:1fr 1fr"],
+    div[style*="display:grid;grid-template-columns:360px"] {{
+      grid-template-columns: 1fr !important;
+    }}
+    div[style*="display:grid"][style*="grid-template-columns:repeat(3"],
+    div[style*="display:grid"][style*="grid-template-columns:repeat(4"],
+    div[style*="display:grid"][style*="grid-template-columns:1fr 1fr"],
+    div[style*="display:grid"][style*="grid-template-columns:1.15fr"],
+    div[style*="display:grid"][style*="grid-template-columns:1.25fr"],
+    div[style*="display:grid"][style*="grid-template-columns:360px"],
+    a[style*="display:block"][style*="height:420px"] {{
+      flex: 1 1 100% !important;
+      width: 100% !important;
+      max-width: 100% !important;
+    }}
+    a[style*="height:420px"] {{
+      height: auto !important;
+      min-height: 220px !important;
+    }}
+    div[style*="justify-content:space-between"]:not([style*="position:absolute"]) {{
+      flex-direction: column !important;
+      align-items: flex-start !important;
       gap: 12px !important;
     }}
-    div[style*="gap:24px"][style*="align-items:center"] {{
+    div[style*="position:absolute"][style*="justify-content:space-between"] {{
+      flex-direction: column !important;
+      align-items: flex-start !important;
+      flex-wrap: nowrap !important;
+      left: 16px !important;
+      right: 16px !important;
+      bottom: 20px !important;
+      gap: 16px !important;
+    }}
+    h1[style*="118px"], [style*="font: 400 118px"], [style*="font:400 118px"] {{
+      font: clamp(32px, 11.5vw, 118px) / 1.05 "Bebas Neue", sans-serif !important;
+      letter-spacing: 0.02em !important;
+      max-width: 100% !important;
+    }}
+    div[style*="gap:24px"][style*="align-items:center"],
+    div[style*="gap:20px"][style*="align-items:center"] {{
       flex-wrap: wrap !important;
       row-gap: 8px !important;
     }}
@@ -1212,18 +1301,47 @@ def mobile_responsive_css() -> str:
       align-items: flex-start !important;
       gap: 8px !important;
     }}
-  span[style*="width:90px"] {{ width: auto !important; }}
-    [style*="padding:44px"] {{
-      padding-left: 20px !important;
-      padding-right: 20px !important;
+    span[style*="width:90px"], span[style*="width:120px"], span[style*="flex:0 0 190px"],
+    span[style*="flex:0 0 130px"], span[style*="flex:0 0 200px"] {{
+      width: auto !important;
+      flex: 1 1 100% !important;
+      max-width: 100% !important;
     }}
-    [style*="max-width:330px"] {{ max-width: 100% !important; }}
-    div[style*="height:640px"] {{
-      height: min(70vw, 420px) !important;
-      min-height: 260px !important;
+  [style*="padding:44px"], [style*="padding:56px"] {{
+      padding-left: 16px !important;
+      padding-right: 16px !important;
     }}
-    iframe {{ max-width: 100%; }}
-    video {{ max-width: 100%; height: auto; }}
+    div[style*="position:sticky"] {{
+      flex-wrap: wrap !important;
+      padding: 12px 16px !important;
+      gap: 10px !important;
+      row-gap: 8px !important;
+    }}
+    div[style*="height:640px"], div[style*="height:620px"] {{
+      height: min(68vw, 420px) !important;
+      min-height: 240px !important;
+    }}
+    img {{
+      max-width: 100% !important;
+      height: auto !important;
+      object-fit: cover;
+    }}
+    img[style*="aspect-ratio"] {{
+      height: auto !important;
+      aspect-ratio: unset !important;
+      object-fit: contain !important;
+    }}
+    img[style*="width:460px"], img[style*="width:520px"] {{
+      width: min(100%, var(--tht-img-max, 460px)) !important;
+    }}
+    [style*="font:600"], [style*="font:700"], [style*="font:400 40px"],
+    [style*="font:400 36px"], [style*="font:400 32px"], [style*="font:400 30px"],
+    [style*="font:400 26px"] {{
+      overflow-wrap: anywhere !important;
+      word-wrap: break-word !important;
+      max-width: 100% !important;
+    }}
+    iframe, video {{ max-width: 100% !important; }}
   }}
 """
 
@@ -1233,9 +1351,15 @@ def mobile_responsive_style_tag() -> str:
 
 
 def inject_mobile_responsive_css(template: str) -> str:
-    if 'id="tht-responsive"' in template:
-        return template
     tag = mobile_responsive_style_tag()
+    if 'id="tht-responsive"' in template:
+        return re.sub(
+            r'<style id="tht-responsive">.*?</style>',
+            tag,
+            template,
+            count=1,
+            flags=re.DOTALL,
+        )
     needle = '<helmet data-dc-atomics="">'
     if needle in template:
         return template.replace(needle, needle + "\n" + tag, 1)
@@ -1274,66 +1398,98 @@ def unwrap_fr_only_gate(template: str) -> str:
     return template.replace("</sc-if>", "", 1)
 
 
-# Ouili homepage agenda row layout (width:120px / flex:0 0 130px).
-HOMEPAGE_AGENDA_ROW_FR = (
+# Ouili live homepage agenda (FR/EN); do not invent alternate copy.
+HOMEPAGE_AGENDA_ROWS_OUILI = (
+    '<div style="display:flex;gap:20px;padding:14px 0;border-top:1px solid rgba(233,236,242,.12)">'
+    '<span style="color:#5ec9ff;width:120px">15–19.02.27</span>'
+    '<span style="flex:0 0 130px;font-weight:500">WORKSHOP</span>'
+    '<span style="flex:1;color:rgba(233,236,242,.6)">Le Chaplin — Mantes-la-Jolie</span></div>'
     '<div style="display:flex;gap:20px;padding:14px 0;border-top:1px solid rgba(233,236,242,.12);'
     'border-bottom:1px solid rgba(233,236,242,.12)">'
-    '<span style="color:#5ec9ff;width:120px">12 mars 2027</span>'
+    '<span style="color:#5ec9ff;width:120px">12.03.27</span>'
     '<span style="flex:0 0 130px;font-weight:500">FLEUR</span>'
-    '<span style="flex:1;color:rgba(233,236,242,.6)">Centre culturel Le Chaplin, Mantes-la-Jolie</span></div>'
-)
-HOMEPAGE_AGENDA_ROW_EN = (
-    '<div style="display:flex;gap:20px;padding:14px 0;border-top:1px solid rgba(233,236,242,.12);'
-    'border-bottom:1px solid rgba(233,236,242,.12)">'
-    '<span style="color:#5ec9ff;width:120px">12 March 2027</span>'
-    '<span style="flex:0 0 130px;font-weight:500">FLEUR</span>'
-    '<span style="flex:1;color:rgba(233,236,242,.6)">Centre culturel Le Chaplin, Mantes-la-Jolie</span></div>'
-)
-HOMEPAGE_AGENDA_ROW_NO = (
-    '<div style="display:flex;gap:20px;padding:14px 0;border-top:1px solid rgba(233,236,242,.12);'
-    'border-bottom:1px solid rgba(233,236,242,.12)">'
-    '<span style="color:#5ec9ff;width:120px">12. mars 2027</span>'
-    '<span style="flex:0 0 130px;font-weight:500">FLEUR</span>'
-    '<span style="flex:1;color:rgba(233,236,242,.6)">Centre culturel Le Chaplin, Mantes-la-Jolie</span></div>'
+    '<span style="flex:1;color:rgba(233,236,242,.6)">Festival « Sur quel pied danser » — Le Chaplin, Mantes-la-Jolie</span></div>'
 )
 _AGENDA_LIST_OPEN = (
     "<div style=\"display:flex;flex-direction:column;font:400 13px 'IBM Plex Mono',monospace\">"
 )
-_OUILI_AGENDA_ROWS = re.compile(
+_AGENDA_ROWS_INNER = re.compile(
     r"(<div style=\"display:flex;flex-direction:column;font:400 13px 'IBM Plex Mono',monospace\">)\s*"
     r"(?:<div style=\"display:flex;gap:20px;padding:14px 0[^\"]*\">.*?</div>\s*)+"
     r"(</div>)",
     flags=re.DOTALL,
 )
+# Ouili agenda mirrored for /no/ (same dates, nb labels).
+HOMEPAGE_AGENDA_ROWS_NO = (
+    '<div style="display:flex;gap:20px;padding:14px 0;border-top:1px solid rgba(233,236,242,.12)">'
+    '<span style="color:#5ec9ff;width:120px">15–19.02.27</span>'
+    '<span style="flex:0 0 130px;font-weight:500">WORKSHOP</span>'
+    '<span style="flex:1;color:rgba(233,236,242,.6)">Le Chaplin, Mantes-la-Jolie</span></div>'
+    '<div style="display:flex;gap:20px;padding:14px 0;border-top:1px solid rgba(233,236,242,.12);'
+    'border-bottom:1px solid rgba(233,236,242,.12)">'
+    '<span style="color:#5ec9ff;width:120px">12.03.27</span>'
+    '<span style="flex:0 0 130px;font-weight:500">FLEUR</span>'
+    '<span style="flex:1;color:rgba(233,236,242,.6)">Festival « Sur quel pied danser », Le Chaplin, Mantes-la-Jolie</span></div>'
+)
+_OUILI_CHERCHE_VIDEOS_WRAPPER = re.compile(
+    r'<div style="padding:56px 44px;border-bottom:1px solid #b8924a;display:flex;flex-direction:column;gap:22px">\s*'
+    r'<div style="font:600 40px \'Josefin Sans\'[^>]*>(?:Vid[ée]os|Videos|Videoer)</div>\s*'
+    r'<div style="display:grid;grid-template-columns:1fr 1fr;gap:28px">\s*'
+    r'(?:<div style="display:flex;flex-direction:column;gap:10px">.*?</div>\s*){1,2}'
+    r"</div>\s*</div>",
+    flags=re.DOTALL | re.IGNORECASE,
+)
+_ORPHAN_CHERCHE_VIDEO_TILE = re.compile(
+    r'<div style="display:flex;flex-direction:column;gap:10px">'
+    r'<div style="font:400 11px \'Josefin Sans\'[^>]*>'
+    r"(?:Bruxelles|San Francisco|Brussels)[^<]*</div>"
+    r'<div style="border:1px solid #c9ccd3[^>]*>.*?</div></div>\s*',
+    flags=re.DOTALL | re.IGNORECASE,
+)
+_CHERCHE_ORPHAN_EMPTY_VIDEO_SECTION = re.compile(
+    r'<div style="padding:56px 44px;border-bottom:1px solid #b8924a;display:flex;flex-direction:column;gap:22px">\s*'
+    r'<div style="border:1px solid #c9ccd3[^>]*>\s*'
+    r'<div style="aspect-ratio:16/9;background:#000[^"]*"></div>\s*</div>\s*</div>\s*'
+    r"(?:</div>\s*){0,4}",
+    flags=re.DOTALL,
+)
 
 
 def fix_homepage_agenda(template: str, lang: str = "fr") -> str:
-    template = template.replace(
-        "Centre culturel Le Chaplin — Mantes-la-Jolie",
-        "Centre culturel Le Chaplin, Mantes-la-Jolie",
-    )
-    template = template.replace("Le Chaplin — Mantes-la-Jolie", "Centre culturel Le Chaplin, Mantes-la-Jolie")
-    row_by_lang = {"fr": HOMEPAGE_AGENDA_ROW_FR, "en": HOMEPAGE_AGENDA_ROW_EN, "no": HOMEPAGE_AGENDA_ROW_NO}
-    row = row_by_lang.get(lang, HOMEPAGE_AGENDA_ROW_FR)
-    markers = {"fr": "12 mars 2027", "en": "12 March 2027", "no": "12. mars 2027"}
-    marker = markers.get(lang, markers["fr"])
-    if marker in template and "WORKSHOP" not in template and "15–19.02.27" not in template:
-        return template
+    """Preserve Ouili FR/EN agenda; restore if audit collapsed rows; mirror NO from same dates."""
     if "12.09.26" in template or "dates d'exemple" in template or "sample dates" in template:
         template = re.sub(
             r"<div style=\"display:flex;flex-direction:column;font:400 13px 'IBM Plex Mono',monospace\">"
             r"\s*<div style=\"display:flex;gap:20px;padding:14px 0;border-top:1px solid rgba\(233,236,242,.12\)\">"
             r"<span style=\"color:#5ec9ff;width:90px\">12\.09\.26</span>.*?"
             r"(?:\* dates d'exemple — à remplacer par votre calendrier|\* sample dates — replace with your calendar)</div>",
-            _AGENDA_LIST_OPEN + row + "</div>",
+            _AGENDA_LIST_OPEN + HOMEPAGE_AGENDA_ROWS_OUILI + "</div>",
             template,
             count=1,
             flags=re.DOTALL,
         )
-        return template
-    if not _OUILI_AGENDA_ROWS.search(template):
-        return template
-    template = _OUILI_AGENDA_ROWS.sub(rf"\1\n        {row}\n      \2", template, count=1)
+    if lang in ("fr", "en") and _AGENDA_ROWS_INNER.search(template):
+        inner = _AGENDA_ROWS_INNER.search(template).group(0)
+        if "15–19.02.27" not in inner and "15-19.02.27" not in inner:
+            template = _AGENDA_ROWS_INNER.sub(
+                rf"\1\n        {HOMEPAGE_AGENDA_ROWS_OUILI}\n      \2",
+                template,
+                count=1,
+            )
+    if lang == "no" and _AGENDA_ROWS_INNER.search(template):
+        inner = _AGENDA_ROWS_INNER.search(template).group(0)
+        if "15–19.02.27" not in inner and "15-19.02.27" not in inner:
+            template = _AGENDA_ROWS_INNER.sub(
+                rf"\1\n        {HOMEPAGE_AGENDA_ROWS_NO}\n      \2",
+                template,
+                count=1,
+            )
+        elif "12 mars 2027" in inner and "12.03.27" not in inner:
+            template = _AGENDA_ROWS_INNER.sub(
+                rf"\1\n        {HOMEPAGE_AGENDA_ROWS_NO}\n      \2",
+                template,
+                count=1,
+            )
     return template
 
 
@@ -1351,8 +1507,6 @@ def apply_cherche_en_copy(template: str, lang: str) -> str:
 def apply_site_no_copy(template: str, page: str) -> str:
     template = apply_pairs(template, SITE_EN_NO)
     template = template.replace("meta navn=", "meta name=")
-    if page == "index.html":
-        template = template.replace(HOMEPAGE_AGENDA_ROW_EN, HOMEPAGE_AGENDA_ROW_NO)
     return template
 
 
@@ -1541,7 +1695,7 @@ class Component extends DCLogic {
     const err = this.state.error;
     const lang = this.state.lang;
     return {
-      isFr: lang === 'fr', isEn: lang === 'en', isNo: lang === 'no',
+      isFr: lang === 'fr', isEn: lang === 'en' || lang === 'no', isNo: lang === 'no',
       setFr: () => go('fr'), setEn: () => go('en'), setNo: () => go('no'),
       notSent: !this.state.sent, sent: this.state.sent,
       send: () => this.submit(), reset: () => this.setState({ sent: false, error: '' }),

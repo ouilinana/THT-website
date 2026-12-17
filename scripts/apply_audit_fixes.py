@@ -12,7 +12,11 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 
 import build_site as bs  # noqa: E402
-from patch_helpers import patch_bundler_preserve_seo, sync_shell_seo  # noqa: E402
+from patch_helpers import (  # noqa: E402
+    patch_bundler_preserve_seo,
+    sync_shell_seo,
+    upgrade_bundler_responsive_restore,
+)
 
 
 def seo_inner_block(page: str, lang: str) -> str:
@@ -81,6 +85,7 @@ def patch_deployed(html: str, page: str, lang: str) -> str:
     html = sync_shell_seo(html, inner)
     html = bs.shrink_externalized_manifest(html, bs.uuid_map_global)
     html = patch_bundler_preserve_seo(html)
+    html = upgrade_bundler_responsive_restore(html)
     lang_attr = bs.html_lang_attr(lang)
     html = re.sub(r"<html(?:\s+lang=\"[a-z]+\")?>", f'<html lang="{lang_attr}">', html, count=1)
     return html

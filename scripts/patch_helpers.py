@@ -5,7 +5,57 @@ from __future__ import annotations
 import re
 
 
+def upgrade_bundler_responsive_restore(html: str) -> str:
+    """Upgrade loaders that already have restoreThtShellSeo but lose #tht-responsive CSS."""
+    if "__thtResponsiveCss" in html:
+        return html
+    if "__thtShellTitle" not in html:
+        return html
+    html = re.sub(
+        r"window\.__thtShellTitle = document\.title \|\| '';\s*"
+        r"window\.__thtShellHeadTags = Array\.from\(document\.head\.querySelectorAll\(\s*"
+        r"'title, meta\[name=\"description\"\], meta\[name=\"viewport\"\], link\[rel=\"canonical\"\], "
+        r"link\[rel=\"alternate\"\], link\[rel=\"icon\"\], meta\[property\^=\"og:\"\], meta\[name\^=\"twitter:\"\], "
+        r"script\[type=\"application/ld\+json\"\], style#tht-responsive'\s*\)\)\.map\(\(n\) => n\.cloneNode\(\)\);",
+        """window.__thtShellTitle = document.title || '';
+    window.__thtResponsiveCss = (function () {
+      let css = '';
+      for (const node of document.head.querySelectorAll('style#tht-responsive')) {
+        const t = (node.textContent || '').trim();
+        if (t.length > css.length) css = node.textContent || css;
+      }
+      return css;
+    })();
+    window.__thtShellHeadTags = Array.from(document.head.querySelectorAll(
+      'title, meta[name="description"], meta[name="viewport"], link[rel="canonical"], link[rel="alternate"], link[rel="icon"], meta[property^="og:"], meta[name^="twitter:"], script[type="application/ld+json"]'
+    )).map((n) => n.cloneNode(true));""",
+        html,
+        count=1,
+        flags=re.DOTALL,
+    )
+    if "window.__thtResponsiveCss" not in html:
+        return html
+    old_restore = (
+        "      for (const node of tags) head.appendChild(node);\n"
+        "      if (window.__thtShellLang)"
+    )
+    new_restore = (
+        "      for (const node of tags) head.appendChild(node);\n"
+        "      if (window.__thtResponsiveCss) {\n"
+        "        const st = document.createElement('style');\n"
+        "        st.id = 'tht-responsive';\n"
+        "        st.textContent = window.__thtResponsiveCss;\n"
+        "        head.appendChild(st);\n"
+        "      }\n"
+        "      if (window.__thtShellLang)"
+    )
+    if old_restore in html and new_restore not in html:
+        html = html.replace(old_restore, new_restore, 1)
+    return html
+
+
 def patch_bundler_preserve_seo(html: str) -> str:
+    html = upgrade_bundler_responsive_restore(html)
     if "__thtShellTitle" in html:
         return html
     needle = "document.documentElement.replaceWith(doc.documentElement);"
@@ -18,6 +68,12 @@ def patch_bundler_preserve_seo(html: str) -> str:
       const head = document.head;
       head.querySelectorAll('title, meta[name="description"], meta[name="viewport"], link[rel="canonical"], link[rel="alternate"], link[rel="icon"], meta[property^="og:"], meta[name^="twitter:"], script[type="application/ld+json"], style#tht-responsive').forEach((n) => n.remove());
       for (const node of tags) head.appendChild(node);
+      if (window.__thtResponsiveCss) {
+        const st = document.createElement('style');
+        st.id = 'tht-responsive';
+        st.textContent = window.__thtResponsiveCss;
+        head.appendChild(st);
+      }
       if (window.__thtShellLang) document.documentElement.setAttribute('lang', window.__thtShellLang);
       if (window.__thtShellTitle) {
         document.title = window.__thtShellTitle;
@@ -30,9 +86,17 @@ def patch_bundler_preserve_seo(html: str) -> str:
     save = """
     window.__thtShellLang = document.documentElement.getAttribute('lang') || '';
     window.__thtShellTitle = document.title || '';
+    window.__thtResponsiveCss = (function () {
+      let css = '';
+      for (const node of document.head.querySelectorAll('style#tht-responsive')) {
+        const t = (node.textContent || '').trim();
+        if (t.length > css.length) css = node.textContent || css;
+      }
+      return css;
+    })();
     window.__thtShellHeadTags = Array.from(document.head.querySelectorAll(
-      'title, meta[name="description"], meta[name="viewport"], link[rel="canonical"], link[rel="alternate"], link[rel="icon"], meta[property^="og:"], meta[name^="twitter:"], script[type="application/ld+json"], style#tht-responsive'
-    )).map((n) => n.cloneNode());
+      'title, meta[name="description"], meta[name="viewport"], link[rel="canonical"], link[rel="alternate"], link[rel="icon"], meta[property^="og:"], meta[name^="twitter:"], script[type="application/ld+json"]'
+    )).map((n) => n.cloneNode(true));
 """
     html = html.replace(
         "    const doc = new DOMParser().parseFromString(template, 'text/html');",
