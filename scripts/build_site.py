@@ -788,13 +788,30 @@ CHERCHE_VIDEO_COPY: dict[str, dict[str, str]] = {
     },
 }
 
-_BODY_P = (
+_BODY_P_LEGACY = (
     "margin:10px 0 0;font:400 12px/1.6 'IBM Plex Mono',monospace;color:rgba(233,236,242,.65)"
 )
+_BODY_P_OUILI = (
+    "margin:14px 0 0;font:300 12px/1.65 'Josefin Sans',sans-serif;color:rgba(255,255,255,.65);text-align:center"
+)
+_CONTACT_LINK_OUILI = "color:#b8924a;text-decoration:none"
+_TEASER_CONTACT_MARK = 'data-tht-teaser-contact=""'
 
 
-def _cherche_videos_block(lang: str) -> str:
+def _cherche_contact_line(lang: str, *, ouili: bool) -> str:
     copy = CHERCHE_VIDEO_COPY.get(lang, CHERCHE_VIDEO_COPY["en"])
+    body = _BODY_P_OUILI if ouili else _BODY_P_LEGACY
+    link_style = _CONTACT_LINK_OUILI if ouili else "color:#5ec9ff;text-decoration:none"
+    return (
+        f'<p {_TEASER_CONTACT_MARK} style="{body}">'
+        f'<a href="{copy["contact_href"]}" style="{link_style}">{copy["contact_link"]}</a>'
+        f"{copy['contact_rest']}</p>"
+    )
+
+
+def _cherche_videos_block_legacy(lang: str) -> str:
+    copy = CHERCHE_VIDEO_COPY.get(lang, CHERCHE_VIDEO_COPY["en"])
+    contact = _cherche_contact_line(lang, ouili=False)
     return (
         f'<div style="font:400 40px \'Bebas Neue\',sans-serif;letter-spacing:.04em">{copy["title"]}</div>'
         '<div style="display:flex;flex-direction:column;gap:20px">'
@@ -804,9 +821,7 @@ def _cherche_videos_block(lang: str) -> str:
         'style="width:100%;height:100%;border:0" '
         'allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" '
         'allowfullscreen></iframe></div>'
-        f'<p style="{_BODY_P}">'
-        f'<a href="{copy["contact_href"]}" style="color:#5ec9ff;text-decoration:none">{copy["contact_link"]}</a>'
-        f'{copy["contact_rest"]}</p></div>'
+        f"{contact}</div>"
         "</div>"
         '<div style="display:flex;gap:20px;font:400 11px \'IBM Plex Mono\',monospace;margin-top:8px">'
         f'<a href="https://www.youtube.com/@THTCompagnie" style="color:rgba(233,236,242,.7);text-decoration:none">{copy["channel"]}</a></div>'
@@ -814,15 +829,33 @@ def _cherche_videos_block(lang: str) -> str:
 
 
 def fix_cherche_videos(html: str, lang: str) -> str:
-    block = _cherche_videos_block(lang)
+    contact = _cherche_contact_line(lang, ouili=True)
+    if _TEASER_CONTACT_MARK not in html and "TjewwAOC488" in html:
+        html = re.sub(
+            r"(<div style=\"width:100%;max-width:900px\"><div style=\"border:1px solid #c9ccd3;background:#060e1c;padding:10px\">"
+            r"<div style=\"aspect-ratio:16/9;background:#000\">"
+            r'<iframe src="https://www\.youtube\.com/embed/TjewwAOC488[^"]*"[^>]*></iframe></div></div></div>)',
+            r"\1" + contact,
+            html,
+            count=1,
+        )
+    # Ouili Dec 2025: drop the extra performance captures; keep teaser section only.
+    html = re.sub(
+        r'<div style="font:600 40px \'Josefin Sans\'[^>]*>(?:Vid[ée]os|Videos|Videoer)</div>\s*'
+        r'<div style="display:grid;grid-template-columns:1fr 1fr;gap:28px">.*?</div>\s*',
+        "",
+        html,
+        count=1,
+        flags=re.DOTALL,
+    )
+    block = _cherche_videos_block_legacy(lang)
     pattern = re.compile(
         r'<div style="font:400 40px \'Bebas Neue\',sans-serif;letter-spacing:.04em">(?:Vid[ée]os|Videos|Videoer)</div>.*?'
         r'<div style="display:flex;gap:20px;font:400 11px \'IBM Plex Mono\',monospace(?:;margin-top:8px)?">.*?</div>',
         re.DOTALL,
     )
     if pattern.search(html):
-        return pattern.sub(block, html, count=1)
-    # Fallback: strip any secondary reference embed if the section shape differs.
+        html = pattern.sub(block, html, count=1)
     html = re.sub(
         r'<div><div style="font:400 11px \'IBM Plex Mono\',monospace;color:rgba\(233,236,242,.55\);margin-bottom:8px;letter-spacing:.08em">'
         r"(?:RÉFÉRENCE · SAN FRANCISCO|REFERENCE · SAN FRANCISCO).*?</div></div>",
@@ -830,7 +863,20 @@ def fix_cherche_videos(html: str, lang: str) -> str:
         html,
         flags=re.DOTALL,
     )
+    html = re.sub(
+        r'<iframe[^>]+youtube\.com/embed/(?!TjewwAOC488)[^"]+"[^>]*></iframe>',
+        "",
+        html,
+    )
     html = html.replace("https://www.youtube.com/embed/K9OICzieSfc", "")
+    if _TEASER_CONTACT_MARK in html:
+        html = re.sub(
+            rf'<p {_TEASER_CONTACT_MARK}[^>]*>.*?</p>',
+            _cherche_contact_line(lang, ouili=True),
+            html,
+            count=1,
+            flags=re.DOTALL,
+        )
     return html
 
 
@@ -1228,63 +1274,66 @@ def unwrap_fr_only_gate(template: str) -> str:
     return template.replace("</sc-if>", "", 1)
 
 
+# Ouili homepage agenda row layout (width:120px / flex:0 0 130px).
 HOMEPAGE_AGENDA_ROW_FR = (
     '<div style="display:flex;gap:20px;padding:14px 0;border-top:1px solid rgba(233,236,242,.12);'
-    "border-bottom:1px solid rgba(233,236,242,.12)\">"
-    '<span style="color:#5ec9ff;width:90px">12 mars 2027</span>'
-    '<span style="flex:1;font-weight:500">FLEUR</span>'
-    '<span style="color:rgba(233,236,242,.6)">Centre culturel Le Chaplin, Mantes-la-Jolie</span></div>'
+    'border-bottom:1px solid rgba(233,236,242,.12)">'
+    '<span style="color:#5ec9ff;width:120px">12 mars 2027</span>'
+    '<span style="flex:0 0 130px;font-weight:500">FLEUR</span>'
+    '<span style="flex:1;color:rgba(233,236,242,.6)">Centre culturel Le Chaplin, Mantes-la-Jolie</span></div>'
 )
 HOMEPAGE_AGENDA_ROW_EN = (
     '<div style="display:flex;gap:20px;padding:14px 0;border-top:1px solid rgba(233,236,242,.12);'
-    "border-bottom:1px solid rgba(233,236,242,.12)\">"
-    '<span style="color:#5ec9ff;width:90px">12 March 2027</span>'
-    '<span style="flex:1;font-weight:500">FLEUR</span>'
-    '<span style="color:rgba(233,236,242,.6)">Centre culturel Le Chaplin, Mantes-la-Jolie</span></div>'
+    'border-bottom:1px solid rgba(233,236,242,.12)">'
+    '<span style="color:#5ec9ff;width:120px">12 March 2027</span>'
+    '<span style="flex:0 0 130px;font-weight:500">FLEUR</span>'
+    '<span style="flex:1;color:rgba(233,236,242,.6)">Centre culturel Le Chaplin, Mantes-la-Jolie</span></div>'
 )
 HOMEPAGE_AGENDA_ROW_NO = (
     '<div style="display:flex;gap:20px;padding:14px 0;border-top:1px solid rgba(233,236,242,.12);'
-    "border-bottom:1px solid rgba(233,236,242,.12)\">"
-    '<span style="color:#5ec9ff;width:90px">12. mars 2027</span>'
-    '<span style="flex:1;font-weight:500">FLEUR</span>'
-    '<span style="color:rgba(233,236,242,.6)">Centre culturel Le Chaplin, Mantes-la-Jolie</span></div>'
+    'border-bottom:1px solid rgba(233,236,242,.12)">'
+    '<span style="color:#5ec9ff;width:120px">12. mars 2027</span>'
+    '<span style="flex:0 0 130px;font-weight:500">FLEUR</span>'
+    '<span style="flex:1;color:rgba(233,236,242,.6)">Centre culturel Le Chaplin, Mantes-la-Jolie</span></div>'
 )
 _AGENDA_LIST_OPEN = (
     "<div style=\"display:flex;flex-direction:column;font:400 13px 'IBM Plex Mono',monospace\">"
 )
+_OUILI_AGENDA_ROWS = re.compile(
+    r"(<div style=\"display:flex;flex-direction:column;font:400 13px 'IBM Plex Mono',monospace\">)\s*"
+    r"(?:<div style=\"display:flex;gap:20px;padding:14px 0[^\"]*\">.*?</div>\s*)+"
+    r"(</div>)",
+    flags=re.DOTALL,
+)
 
 
-def fix_homepage_agenda(template: str) -> str:
+def fix_homepage_agenda(template: str, lang: str = "fr") -> str:
     template = template.replace(
         "Centre culturel Le Chaplin — Mantes-la-Jolie",
         "Centre culturel Le Chaplin, Mantes-la-Jolie",
     )
-    if "12 mars 2027" in template and "dates d'exemple" not in template and "sample dates" not in template:
+    template = template.replace("Le Chaplin — Mantes-la-Jolie", "Centre culturel Le Chaplin, Mantes-la-Jolie")
+    row_by_lang = {"fr": HOMEPAGE_AGENDA_ROW_FR, "en": HOMEPAGE_AGENDA_ROW_EN, "no": HOMEPAGE_AGENDA_ROW_NO}
+    row = row_by_lang.get(lang, HOMEPAGE_AGENDA_ROW_FR)
+    markers = {"fr": "12 mars 2027", "en": "12 March 2027", "no": "12. mars 2027"}
+    marker = markers.get(lang, markers["fr"])
+    if marker in template and "WORKSHOP" not in template and "15–19.02.27" not in template:
         return template
-    template = re.sub(
-        r"<div style=\"display:flex;flex-direction:column;font:400 13px 'IBM Plex Mono',monospace\">"
-        r"\s*<div style=\"display:flex;gap:20px;padding:14px 0;border-top:1px solid rgba\(233,236,242,.12\)\">"
-        r"<span style=\"color:#5ec9ff;width:90px\">12\.09\.26</span>.*?"
-        r"\* dates d'exemple — à remplacer par votre calendrier</div>",
-        _AGENDA_LIST_OPEN + HOMEPAGE_AGENDA_ROW_FR + "</div>",
-        template,
-        count=1,
-        flags=re.DOTALL,
-    )
-    template = re.sub(
-        r"<div style=\"display:flex;flex-direction:column;font:400 13px 'IBM Plex Mono',monospace\">"
-        r"\s*<div style=\"display:flex;gap:20px;padding:14px 0;border-top:1px solid rgba\(233,236,242,.12\)\">"
-        r"<span style=\"color:#5ec9ff;width:90px\">12\.09\.26</span>.*?"
-        r"\* sample dates — replace with your calendar</div>",
-        _AGENDA_LIST_OPEN + HOMEPAGE_AGENDA_ROW_EN + "</div>",
-        template,
-        count=1,
-        flags=re.DOTALL,
-    )
-    if "12 mars 2027" not in template:
-        raise RuntimeError("homepage agenda patch did not match French block")
-    if "12 March 2027" not in template:
-        raise RuntimeError("homepage agenda patch did not match English block")
+    if "12.09.26" in template or "dates d'exemple" in template or "sample dates" in template:
+        template = re.sub(
+            r"<div style=\"display:flex;flex-direction:column;font:400 13px 'IBM Plex Mono',monospace\">"
+            r"\s*<div style=\"display:flex;gap:20px;padding:14px 0;border-top:1px solid rgba\(233,236,242,.12\)\">"
+            r"<span style=\"color:#5ec9ff;width:90px\">12\.09\.26</span>.*?"
+            r"(?:\* dates d'exemple — à remplacer par votre calendrier|\* sample dates — replace with your calendar)</div>",
+            _AGENDA_LIST_OPEN + row + "</div>",
+            template,
+            count=1,
+            flags=re.DOTALL,
+        )
+        return template
+    if not _OUILI_AGENDA_ROWS.search(template):
+        return template
+    template = _OUILI_AGENDA_ROWS.sub(rf"\1\n        {row}\n      \2", template, count=1)
     return template
 
 
@@ -1420,7 +1469,7 @@ class Component extends DCLogic {
       }
       return this.props.defaultLang ?? 'fr';
     })(),
-    topic: 'booking', sent: [REDACTED], sending: [REDACTED], error: ''
+    topic: 'booking', sent: false, sending: false, error: ''
   };
   localePath(l) {
     const raw = (typeof location !== 'undefined' ? location.pathname : '/') || '/';
@@ -1447,7 +1496,7 @@ class Component extends DCLogic {
       this.setState({ error: 'invalid' });
       return;
     }
-    this.setState({ sending: [REDACTED], error: '' });
+    this.setState({ sending: true, error: '' });
     fetch('/api/contact', {
       method: 'POST', credentials: 'same-origin',
       headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
@@ -1455,10 +1504,10 @@ class Component extends DCLogic {
     })
       .then((r) => r.json().catch(() => ({})).then((j) => ({ ok: r.ok && !!(j && j.ok), code: j && j.code })))
       .then((res) => {
-        if (res.ok) this.setState({ sending: [REDACTED], sent: [REDACTED], error: '', topic: 'booking' });
-        else this.setState({ sending: [REDACTED], error: res.code === 'rate_limit' ? 'rate' : 'server' });
+        if (res.ok) this.setState({ sending: false, sent: true, error: '', topic: 'booking' });
+        else this.setState({ sending: false, error: res.code === 'rate_limit' ? 'rate' : 'server' });
       })
-      .catch(() => this.setState({ sending: [REDACTED], error: 'server' }));
+      .catch(() => this.setState({ sending: false, error: 'server' }));
   }
   renderVals() {
     const go = (l) => {
@@ -1495,7 +1544,7 @@ class Component extends DCLogic {
       isFr: lang === 'fr', isEn: lang === 'en', isNo: lang === 'no',
       setFr: () => go('fr'), setEn: () => go('en'), setNo: () => go('no'),
       notSent: !this.state.sent, sent: this.state.sent,
-      send: () => this.submit(), reset: () => this.setState({ sent: [REDACTED], error: '' }),
+      send: () => this.submit(), reset: () => this.setState({ sent: false, error: '' }),
       sendLabelFr: this.state.sending ? 'envoi\u2026' : 'envoyer \u2192',
       sendLabelEn: this.state.sending ? 'sending\u2026' : 'send \u2192',
       sendLabelNo: this.state.sending ? 'sender \u2026' : 'send \u2192',
@@ -1520,7 +1569,7 @@ _CONTACT_HONEYPOT = (
 def fix_contact_form(template: str) -> str:
     """Make the bundled contact form actually send (idempotent)."""
     if "data-tht-contact" in template:
-        if "setNo:" in template:
+        if "setNo:" in template and "sent: false" in template and "[REDACTED]" not in template:
             return template
         start = template.index("class Component extends DCLogic {")
         end = template.index("</script>", start)
@@ -1594,7 +1643,7 @@ def patch_template(template: str, page: str, lang: str) -> str:
     template = fix_nav_lang_contrast(template)
     if page == "index.html":
         template = fix_wp_urls(template)
-        template = fix_homepage_agenda(template)
+        template = fix_homepage_agenda(template, lang)
         template = fix_newsletter(template, "fr")
         template = fix_newsletter(template, "en")
         template = fix_newsletter(template, "no")

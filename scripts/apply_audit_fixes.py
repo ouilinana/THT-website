@@ -129,15 +129,18 @@ def main() -> int:
     no_dir = bs.OUT / "no"
     en_dir.mkdir(exist_ok=True)
     no_dir.mkdir(exist_ok=True)
+    # Patch each locale from its own deployed bundle so Ouili's FR/EN page edits stay intact.
     for page in bs.PAGES:
-        src = bs.OUT / page
-        if not src.exists():
+        fr_path = bs.OUT / page
+        en_path = en_dir / page
+        if not fr_path.exists():
             print("missing", page, file=sys.stderr)
             return 1
-        raw = src.read_text(encoding="utf-8")
-        src.write_text(patch_deployed(raw, page, "fr"), encoding="utf-8")
-        (en_dir / page).write_text(patch_deployed(raw, page, "en"), encoding="utf-8")
-        (no_dir / page).write_text(patch_deployed(raw, page, "no"), encoding="utf-8")
+        fr_raw = fr_path.read_text(encoding="utf-8")
+        en_raw = en_path.read_text(encoding="utf-8") if en_path.exists() else fr_raw
+        fr_path.write_text(patch_deployed(fr_raw, page, "fr"), encoding="utf-8")
+        en_path.write_text(patch_deployed(en_raw, page, "en"), encoding="utf-8")
+        (no_dir / page).write_text(patch_deployed(en_raw, page, "no"), encoding="utf-8")
 
     write_sitemap_enhanced()
     bs.write_robots()
