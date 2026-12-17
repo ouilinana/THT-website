@@ -22,6 +22,7 @@ from i18n_copy import (  # noqa: E402
     WINDOWS_EN_NO,
     apply_fr_native_copy,
     apply_pairs,
+    apply_windows_creation_year,
 )
 
 LEGACY = ROOT / "legacy" / "bundles"
@@ -639,7 +640,7 @@ def replace_remaining_wp_images(html: str) -> str:
 
 def newsletter_block(lang: str) -> str:
     if lang == "fr":
-        title, sub = "Restez dans la boucle", "Dates, créations, battles: quelques mails par saison."
+        title, sub = "Restez dans la boucle", "Dates, créations, battles : quelques mails par saison."
         l_name, l_email, l_city, l_org = "Nom", "Adresse e-mail", "Ville (facultatif)", "Organisation (facultatif)"
         consent = (
             "J'accepte que mes données (nom, e-mail, ville et organisation) soient enregistrées "
@@ -1827,6 +1828,7 @@ def patch_template(template: str, page: str, lang: str) -> str:
     if page == "windows.html":
         template = fix_wp_urls(template)
         template = apply_windows_gallery(template)
+        template = apply_windows_creation_year(template)
     template = fix_homepage_duration(template)
     template = fix_logo_home_link(template)
     template = fix_festival_name(template)

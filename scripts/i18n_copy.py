@@ -27,7 +27,15 @@ CHERCHE_FR_EN: list[tuple[str, str]] = [
         "Attraction-Repulsion; Similarity-Difference; Known-Unknown; Contradiction-Concordance. These are the tensions Ouili and Raphaël play with, and through which they build their own bodily way of meeting a situation. It is that play, and sometimes its results, that “Cherche en Corps” shows the audience.",
     ),
     (
+        "Attraction-Répulsion ; Similarité-Différence ; Connu-Inconnu ; Contradiction-Concordance. C'est avec ces tensions que Ouili et Raphaël jouent, et qu'ils créent leur façon d'appréhender corporellement les situations. Ce sont ces jeux, et parfois ces résultats, que « Cherche en Corps » montre au public.",
+        "Attraction-Repulsion; Similarity-Difference; Known-Unknown; Contradiction-Concordance. These are the tensions Ouili and Raphaël play with, and through which they build their own bodily way of meeting a situation. It is that play, and sometimes its results, that “Cherche en Corps” shows the audience.",
+    ),
+    (
         "Au fond, la pièce demande comment coexister malgré nos différences, et comment les quêtes individuelles s'accordent à un rythme collectif. Elle embrasse l'incertitude et invite à trouver du sens non dans des réponses figées, mais dans le geste partagé — ensemble et séparément.",
+        "At its core, the piece asks how to coexist despite our differences, and how individual quests align with a collective rhythm. It embraces uncertainty and invites us to find meaning not in fixed answers, but in the shared gesture, together and apart.",
+    ),
+    (
+        "Au fond, la pièce demande comment coexister malgré nos différences, et comment les quêtes individuelles s'accordent à un rythme collectif. Elle accueille l'incertitude et invite à trouver du sens non dans des réponses figées, mais dans le geste partagé, ensemble et séparément.",
         "At its core, the piece asks how to coexist despite our differences, and how individual quests align with a collective rhythm. It embraces uncertainty and invites us to find meaning not in fixed answers, but in the shared gesture, together and apart.",
     ),
     ("Distribution", "Credits"),
@@ -70,6 +78,11 @@ CHERCHE_FR_EN: list[tuple[str, str]] = [
 
 # Native French polish (FR bundles only; agenda rows protected via apply_fr_native_copy).
 FR_NATIVE_PAIRS: list[tuple[str, str]] = [
+    # index.html (newsletter subtitle; injected block uses newsletter_block() spacing)
+    (
+        "Dates, créations, battles: quelques mails par saison.",
+        "Dates, créations, battles : quelques mails par saison.",
+    ),
     # index.html
     (
         "Trois pièces au répertoire, du solo au trio — pensées pour les grands plateaux comme pour le plein air.",
@@ -120,7 +133,20 @@ FR_NATIVE_PAIRS: list[tuple[str, str]] = [
     ('title="GPSEO — Centre de la danse Pierre Doussaint"', 'title="GPSEO, Centre de la danse Pierre Doussaint"'),
     ('alt="Centre de la danse Pierre Doussaint — GPSEO"', 'alt="Centre de la danse Pierre Doussaint, GPSEO"'),
     ("WINDOWS — sur demande", "WINDOWS, sur demande"),
+    ("Elle embrasse l'incertitude", "Elle accueille l'incertitude"),
+    ("Similarité-Différentialité", "Similarité-Différence"),
+    ("qu'ils se créent leur façon d'appréhender", "qu'ils créent leur façon d'appréhender"),
+    ("surprendre son audience", "surprendre le public"),
+    ("Une présentation pour un public ciblé.", "Pour une date isolée."),
     # ateliers.html
+    (
+        "Prolongez le spectacle par des activités qui approfondissent l'engagement, ouvrent la discussion et relient l'œuvre à votre public. Chaque proposition renforce l'expérience artistique et professionnelle.",
+        "Prolongez le spectacle par des temps de pratique et d'échange qui créent un lien direct entre l'œuvre et votre public.",
+    ),
+    (
+        "Les réservations multiples ouvrent droit à une réduction sur le tarif combiné.",
+        "Un tarif dégressif s'applique dès deux activités combinées.",
+    ),
     (
         "Les activités se combinent pour composer un programme complet — associer un atelier à une rencontre artistique, ou imaginer un week-end entier de représentations et d'échanges. Les réservations multiples ouvrent droit à",
         "Les activités se combinent pour composer un programme complet : associer un atelier à une rencontre artistique, ou imaginer un week-end entier de représentations et d'échanges. Les réservations multiples ouvrent droit à",
@@ -197,6 +223,23 @@ FR_NATIVE_PAIRS: list[tuple[str, str]] = [
         "La musique électronique de Ouili Nana donne une atmosphère à la fois rétro et futuriste, pour rendre un aspect intemporel à l'esthétique.",
         "La musique électronique de Ouili Nana donne une atmosphère à la fois rétro et futuriste et confère à l'esthétique un caractère intemporel.",
     ),
+    (
+        "Les images subtiles de la scénographie sont ainsi contrastées avec les codes et l'énergie performative des danseurs.",
+        "Les images subtiles de la scénographie contrastent ainsi avec les codes et l'énergie des danseurs.",
+    ),
+]
+
+# WINDOWS creation year in bundle copy (not performance dates such as GROOV'On 2024).
+WINDOWS_CREATION_YEAR_PAIRS: list[tuple[str, str]] = [
+    ("Création 2024 · chorégraphie Ouili Nana", "Création 2025 · chorégraphie Ouili Nana"),
+    ("A 2024 creation · choreography by Ouili Nana", "A 2025 creation · choreography by Ouili Nana"),
+    ("2024 creation · choreography by Ouili Nana", "2025 creation · choreography by Ouili Nana"),
+    (">création 2024</span>", ">création 2025</span>"),
+    (">création</span> · 2024</span>", ">création</span> · 2025</span>"),
+    (">2024 creation</span>", ">2025 creation</span>"),
+    ("text-transform:uppercase\">création 2024</span>", "text-transform:uppercase\">création 2025</span>"),
+    ("Verk fra 2024", "Verk fra 2025"),
+    ("Skapelse 2024", "Skapelse 2025"),
 ]
 
 # Homepage EN block and shared EN UI (applied when lang is nb after EN block is selected).
@@ -518,6 +561,10 @@ def apply_pairs(template: str, pairs: list[tuple[str, str]]) -> str:
     for src, dst in sorted(pairs, key=lambda x: -len(x[0])):
         template = template.replace(src, dst)
     return template
+
+
+def apply_windows_creation_year(template: str) -> str:
+    return apply_pairs(template, WINDOWS_CREATION_YEAR_PAIRS)
 
 
 def apply_fr_native_copy(template: str, *, protect: tuple[str, ...] = ()) -> str:
