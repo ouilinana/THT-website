@@ -12,10 +12,19 @@ CHERCHE_FR_EN: list[tuple[str, str]] = [
     ("· 2 interprètes", "· 2 performers"),
     ("scène & plein air", "stage & open air"),
     ("scène &amp; plein air", "stage & open air"),
-    ("La quête de sens et de joie dans un monde en mouvement.", "A search for meaning and joy in a world in motion."),
+    ("La quête de sens et de joie dans un monde en mouvement.", "A search for meaning in a world in motion."),
+    ("Une quête de sens dans un monde en mouvement.", "A search for meaning in a world in motion."),
     (
-        "Le titre joue sur « chercher avec le corps » et l'écho d'un « encore » — l'exploration et l'éternel retour. À travers une série de tableaux liés, les danseurs passent de la tension au relâchement, de la connexion à la solitude, de la fragilité à la résilience. Ces contrastes reflètent nos contradictions intérieures tout en laissant entrevoir une possible harmonie.",
-        'The title plays on "searching with the body" and the echo of "again": exploration and eternal return. Through a series of linked tableaux, the dancers move from tension to release, from connection to solitude, from fragility to resilience. These contrasts reflect our inner contradictions while hinting at a possible harmony.',
+        "Que cherchons-nous ? Le bonheur ? De meilleures conditions de vie ? Un mode de vie plus respectueux de notre environnement ? Il est difficile, de prime abord, de prendre conscience de ce que nous recherchons réellement. En dansant, nous explorons et exposons cette réflexion pour nous et pour nos spectateurs. Cette recherche imprécise et constante est donc le thème de Cherche en Corps. »",
+        "What are we looking for? Happiness? Better living conditions? A way of life that treats our environment with more care? It is hard, at first, to grasp what we are really searching for. Through dance, we explore and lay bare that question, for ourselves and for our audience. That imprecise, constant search is the subject of Cherche en Corps.”",
+    ),
+    (
+        "Le titre joue sur « chercher avec le corps » et l'écho d'un « encore » : l'exploration et l'éternel retour. À travers une série de tableaux liés, les danseurs passent de la tension au relâchement, de la connexion à la solitude, de la fragilité à la résilience.",
+        "The title plays on “searching with the body” and the echo of “encore” — exploration and eternal return. Through a series of linked tableaux, the dancers move from tension to release, from connection to solitude, from fragility to resilience.",
+    ),
+    (
+        "Attraction-Répulsion ; Similarité-Différentialité ; Connu-Inconnu ; Contradiction-Concordance. C'est avec ces tensions que Ouili et Raphaël jouent, et qu'ils se créent leur façon d'appréhender corporellement les situations. Ce sont ces jeux, et parfois ces résultats, que « Cherche en Corps » montre au public.",
+        "Attraction-Repulsion; Similarity-Difference; Known-Unknown; Contradiction-Concordance. These are the tensions Ouili and Raphaël play with, and through which they build their own bodily way of meeting a situation. It is that play, and sometimes its results, that “Cherche en Corps” shows the audience.",
     ),
     (
         "Au fond, la pièce demande comment coexister malgré nos différences, et comment les quêtes individuelles s'accordent à un rythme collectif. Elle embrasse l'incertitude et invite à trouver du sens non dans des réponses figées, mais dans le geste partagé — ensemble et séparément.",
@@ -80,6 +89,10 @@ FR_NATIVE_PAIRS: list[tuple[str, str]] = [
     ("▶ Cherche en Corps — teaser", "▶ Cherche en Corps, teaser"),
     ('title="WINDOWS — teaser"', 'title="WINDOWS, teaser"'),
     # cherche-en-corps.html
+    (
+        "La quête de sens et de joie dans un monde en mouvement.",
+        "Une quête de sens dans un monde en mouvement.",
+    ),
     (
         "Le titre joue sur « chercher avec le corps » et l'écho d'un « encore » — l'exploration et l'éternel retour. À travers une série de tableaux liés, les danseurs passent de la tension au relâchement, de la connexion à la solitude, de la fragilité à la résilience.",
         "Le titre joue sur « chercher avec le corps » et l'écho d'un « encore » : l'exploration et l'éternel retour. À travers une série de tableaux liés, les danseurs passent de la tension au relâchement, de la connexion à la solitude, de la fragilité à la résilience.",
@@ -363,6 +376,21 @@ SITE_EN_NO: list[tuple[str, str]] = [
         "Your message has been sent. We will get back to you soon — in the meantime, teasers are on our YouTube channel.",
         "Meldingen din er sendt. Vi svarer så snart vi kan. I mellomtiden finner du teasere på YouTube-kanalen vår.",
     ),
+    (
+        "Your message is on its way. We'll get back to you shortly — meanwhile, the teasers are on our YouTube channel.",
+        "Meldingen din er på vei. Vi svarer så snart vi kan. I mellomtiden finner du teasere på YouTube-kanalen vår.",
+    ),
+    (
+        "Ouili Nana is also a dancer experienced in competitions and battles in France and abroad.",
+        "Ouili Nana er også en danser med erfaring fra konkurranser og battles i Frankrike og utlandet.",
+    ),
+    ("Breaking the frame", "Bryte rammen"),
+]
+
+# Ouili EN bundles (en/ and no/ cherche) ship English inline; normalize before nb.
+CHERCHE_OUILI_EN_UPDATES: list[tuple[str, str]] = [
+    ("The search for meaning and joy in a world in motion.", "A search for meaning in a world in motion."),
+    ("A search for meaning and joy in a world in motion.", "A search for meaning in a world in motion."),
 ]
 
 CHERCHE_EN_NO: list[tuple[str, str]] = [
@@ -370,10 +398,18 @@ CHERCHE_EN_NO: list[tuple[str, str]] = [
     ("CREATION · A DUO BY OUILI NANA &amp; RAPHAËL SAINT-LAURENT", "SKAPE · EN DUO AV OUILI NANA OG RAPHAËL SAINT-LAURENT"),
     ("· 2 performers", "· 2 utøvere"),
     ("stage & open air", "scene og utendørs"),
-    ("A search for meaning and joy in a world in motion.", "Et søk etter mening og glede i en verden i bevegelse."),
+    ("A search for meaning in a world in motion.", "En søken etter mening i en verden i bevegelse."),
     (
-        'The title plays on "searching with the body" and the echo of "again": exploration and eternal return. Through a series of linked tableaux, the dancers move from tension to release, from connection to solitude, from fragility to resilience. These contrasts reflect our inner contradictions while hinting at a possible harmony.',
-        'Tittelen leker med «å søke med kroppen» og ekkoet av «ennå»: utforskning og evig tilbakekomst. Gjennom en serie sammenhengende tablåer beveger danserne seg fra spenning til lettelse, fra nærhet til ensomhet, fra skjørhet til motstandskraft. Disse kontrastene speiler våre indre motsetninger og antyder en mulig harmoni.',
+        "What are we looking for? Happiness? Better living conditions? A way of life that treats our environment with more care? It is hard, at first, to grasp what we are really searching for. Through dance, we explore and lay bare that question, for ourselves and for our audience. That imprecise, constant search is the subject of Cherche en Corps.”",
+        "Hva leter vi etter? Lykke? Bedre levevilkår? En livsstil som tar bedre vare på miljøet vårt? Det er vanskelig, i første omgang, å fatte hva vi egentlig søker. Gjennom dans utforsker og blottlegger vi det spørsmålet, for oss selv og for publikum. Det upresise, stadige søket er temaet i Cherche en Corps.”",
+    ),
+    (
+        "The title plays on “searching with the body” and the echo of “encore” — exploration and eternal return. Through a series of linked tableaux, the dancers move from tension to release, from connection to solitude, from fragility to resilience.",
+        "Tittelen leker med «å søke med kroppen» og ekkoet av «encore»: utforskning og evig tilbakekomst. Gjennom en serie sammenhengende tablåer beveger danserne seg fra spenning til lettelse, fra nærhet til ensomhet, fra skjørhet til motstandskraft.",
+    ),
+    (
+        "Attraction-Repulsion; Similarity-Difference; Known-Unknown; Contradiction-Concordance. These are the tensions Ouili and Raphaël play with, and through which they build their own bodily way of meeting a situation. It is that play, and sometimes its results, that “Cherche en Corps” shows the audience.",
+        "Attraksjon-Repulsjon; Likhet-Ulikhet; Kjent-Ukjent; Motsetning-Samklang. Det er spenningene Ouili og Raphaël leker med, og som de bygger sin kroppslige måte å møte en situasjon på. Det er dette spillet, og noen ganger resultatene, som «Cherche en Corps» viser publikum.",
     ),
     (
         "At its core, the piece asks how to coexist despite our differences, and how individual quests align with a collective rhythm. It embraces uncertainty and invites us to find meaning not in fixed answers, but in the shared gesture, together and apart.",
@@ -404,6 +440,10 @@ CHERCHE_EN_NO: list[tuple[str, str]] = [
         "Indicative rates for the 1-hour version. 30-minute and 10-minute versions available — contact us. Workshops and talks as add-ons: see the",
         "Veiledende priser for én-timesversjonen. 30- og 10-minuttersversjoner tilgjengelig. Kontakt oss. Verksteder og samtaler som tillegg: se",
     ),
+    (
+        "Indicative rates for the long version. 30-minute and 10-minute versions available — get in touch. Workshops and talks as add-ons: see the",
+        "Veiledende priser for langversjonen. 30- og 10-minuttersversjoner tilgjengelig. Ta kontakt. Verksteder og samtaler som tillegg: se",
+    ),
     ("touring pack ↓", "turnépakke ↓"),
     ("get in touch →", "ta kontakt →"),
     (
@@ -413,6 +453,51 @@ CHERCHE_EN_NO: list[tuple[str, str]] = [
     (
         "a bboy shaped by contemporary dance and somatic practice, questioning tradition through an aesthetic and philosophical inquiry of the body.",
         "en bboy formet av samtidsdans og somatisk praksis, som undersøker tradisjon gjennom en estetisk og filosofisk utforskning av kroppen.",
+    ),
+    (
+        "A bboy first, Ouili is also a former athlete. He commands several dance styles — popping, waacking and house — and blends them into a style that never fails to surprise an audience. Choreographer and artistic director, founder of Compagnie THT, he holds degrees in economics (Paris I Panthéon-Sorbonne, Université de Montpellier).",
+        "Bboy først og fremst er Ouili også en tidligere toppidrettsutøver. Han behersker flere dansestiler, popping, waacking og house, og blander dem til en stil som stadig overrasker publikum. Koreograf og kunstnerisk leder, grunnlegger av Compagnie THT, utdannet i økonomi (Paris I Panthéon-Sorbonne, Université de Montpellier).",
+    ),
+    (
+        "A bboy shaped by contemporary dance and somatic education, Raphaël likes to question tradition. He offers original alternatives through an aesthetic and philosophical inquiry of the body. Trained at Vagabond Laboratoire (2013-2018), he holds an MA in Arts, “Dance &amp; performative practices” (Lille). Based in Oslo, he also teaches dance, circus and sport.",
+        "Raphaël er en bboy formet av samtidsdans og somatisk arbeid, og liker å utfordre tradisjoner. Han foreslår originale alternativer gjennom en estetisk og filosofisk undersøkelse av kroppen. Utdannet ved Vagabond Laboratoire (2013-2018), han har master i kunst, «Dance &amp; performative practices» (Lille). Basert i Oslo underviser han også i dans, sirkus og idrett.",
+    ),
+]
+
+WINDOWS_EN_NO: list[tuple[str, str]] = [
+    (
+        "Inspired by Plato's allegory of the cave, WINDOWS questions our relationship to the real in the digital age.",
+        "Inspirert av Platons huleallegori utforsker WINDOWS vårt forhold til det virkelige i den digitale tidsalderen.",
+    ),
+    (
+        "Three hip-hop dancers move through darkness, caught in a world where their perception is bounded by windows of light. Like the prisoners of the cave, at first they see only fragments of reality, reflections bent by their own windows. Carried by a driving electronic score, they break the frames and handle light as an illusion to be overcome. But will that be enough to break the chains of the cave?",
+        "Tre hip-hop-dansere beveger seg i mørket, fanget i en verden der opplevelsen begrenses av lysvinduer. Som fangene i hulen ser de først bare fragmenter av virkeligheten, refleksjoner forvrengt av sine egne vinduer. Drevet av rytmisk elektronisk musikk bryter de rammer og manipulerer lyset som en illusjon de må overgå. Men blir det nok til å bryte hulens lenker?",
+    ),
+    (
+        "Light is what shows itself. The LEDs the dancers carry draw windows: they point at what is visible, at what we choose to make visible — not necessarily at what exists.",
+        "Lyset er det som viser seg. LED-lysene danserne bærer tegner vinduer: de peker på det som er synlig, det vi velger å gjøre synlig, ikke nødvendigvis det som finnes.",
+    ),
+    (
+        "WINDOWS plays on that gap. What the beam cuts out looks like the real; what stays in the dark has not disappeared. Bodies cross these frames, move them, switch them off, and every shift reopens the same question: are we looking at the world, or only at the part of it that is lit?",
+        "WINDOWS leker med det gapet. Det lyset skjærer ut ser ut som det virkelige; det som forblir i mørket har ikke forsvunnet. Kroppene krysser rammene, flytter dem, slukker dem, og hvert skift åpner det samme spørsmålet på nytt: ser vi på verden, eller bare den delen av den som er opplyst?",
+    ),
+    (
+        "The lighting design is built into the choreography through LED units. The piece is performed in complete stage blackout from beginning to end, the dancers carrying the lights on themselves.",
+        "Lysdesignet er vevd inn i koreografien via LED-enheter. Stykket spilles i full scenemørke fra start til slutt, danserne bærer lysene på kroppen.",
+    ),
+    (
+        "Ouili Nana's electronic score gives the work an atmosphere at once retro and futuristic, lending the aesthetic a timeless quality.",
+        "Ouili Nanas elektroniske musikk gir verket en atmosfære som er både retro og futuristisk, og gir estetikken et tidløst preg.",
+    ),
+    (
+        "The dancers, specialists in bboying, speak through the codes of hip-hop. The subtle images of the set design are set against the codes and performative energy of those dancers.",
+        "Danserne, spesialister i bboying, uttrykker seg gjennom hip-hopens koder. Scenografiens subtile bilder står i kontrast til kodene og den performative energien hos danserne.",
+    ),
+    ("Opening of the GROOV'On festival — Les Mureaux, 2024", "Åpning av festivalen GROOV'On, Les Mureaux, 2024"),
+    ("The choreographer", "Koreografen"),
+    (
+        "Ouili Nana is a hip-hop choreographer and dancer, founder of Compagnie THT. A graduate in economics (Paris I Panthéon-Sorbonne and Université de Montpellier), he is known for award-winning choreographic work, notably “FLEUR” (first prize at the Theater Without Funds festival in Alexandria, 2019) and pieces selected by international festivals such as Détours in Brussels and the San Francisco International Hip Hop Dance Festival. As a dancer he has collected many distinctions in international battles, including third place at Battle of the Year France (2016) and finals in Prague, Copenhagen and Manchester. His technical base runs from bboying to house dance, with artistic collaborations (Compagnie Black Blanc Beur, Yeah Yellow) and international touring (Breakin’ Convention US, Sadler’s Wells in London). Combining choreography, artistic direction and company management, he carries a complete vision of contemporary hip-hop on national and international stages.",
+        "Ouili Nana er hip-hop-koreograf og danser, grunnlegger av Compagnie THT. Utdannet i økonomi (Paris I Panthéon-Sorbonne og Université de Montpellier) er han kjent for prisbelønt koreografisk arbeid, blant annet «FLEUR» (førstepris ved Theater Without Funds-festivalen i Alexandria, 2019) og verk utvalgt av internasjonale festivaler som Détours i Brussel og San Francisco International Hip Hop Dance Festival. Som danser har han samlet mange utmerkelser i internasjonale battles, inkludert tredjeplass ved Battle of the Year France (2016) og finaler i Praha, København og Manchester. Det tekniske grunnlaget spenner fra bboying til house dance, med kunstneriske samarbeid (Compagnie Black Blanc Beur, Yeah Yellow) og internasjonale turnéer (Breakin’ Convention US, Sadler’s Wells i London). Han forener koreografi, kunstnerisk ledelse og kompaniledelse og bærer en helhetlig visjon for samtidsbasert hip-hop på nasjonale og internasjonale scener.",
     ),
 ]
 

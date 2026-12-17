@@ -17,7 +17,9 @@ if str(SCRIPTS) not in sys.path:
 from i18n_copy import (  # noqa: E402
     CHERCHE_EN_NO,
     CHERCHE_FR_EN,
+    CHERCHE_OUILI_EN_UPDATES,
     SITE_EN_NO,
+    WINDOWS_EN_NO,
     apply_fr_native_copy,
     apply_pairs,
 )
@@ -1528,6 +1530,7 @@ def apply_cherche_en_copy(template: str, lang: str) -> str:
     if lang not in ("en", "no"):
         return template
     template = apply_pairs(template, CHERCHE_FR_EN)
+    template = apply_pairs(template, CHERCHE_OUILI_EN_UPDATES)
     prefix = lang_path_prefix(lang)
     template = template.replace('href="/contact"', f'href="{prefix}/contact"')
     if lang == "no":
@@ -1537,6 +1540,8 @@ def apply_cherche_en_copy(template: str, lang: str) -> str:
 
 def apply_site_no_copy(template: str, page: str) -> str:
     template = apply_pairs(template, SITE_EN_NO)
+    if page == "windows.html":
+        template = apply_pairs(template, WINDOWS_EN_NO)
     template = template.replace("meta navn=", "meta name=")
     return template
 

@@ -43,6 +43,7 @@ def test_agenda_still_has_ouili_em_dash_venues():
 def test_fr_native_replacements_on_deployed_pages():
     checks = [
         ("index.html", "photo et vidéo : une équipe"),
+        ("cherche-en-corps.html", "Une quête de sens dans un monde en mouvement."),
         ("cherche-en-corps.html", "« encore » : l'exploration"),
         ("cherche-en-corps.html", "captation intégrale"),
         ("contact.html", "nous répondons rapidement"),
