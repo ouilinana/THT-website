@@ -11,6 +11,20 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+SCRIPTS = Path(__file__).resolve().parent
+if str(SCRIPTS) not in sys.path:
+    sys.path.insert(0, str(SCRIPTS))
+from i18n_copy import (  # noqa: E402
+    CHERCHE_EN_NO,
+    CHERCHE_FR_EN,
+    CHERCHE_OUILI_EN_UPDATES,
+    SITE_EN_NO,
+    WINDOWS_EN_NO,
+    apply_fr_native_copy,
+    apply_pairs,
+    apply_windows_creation_year,
+)
+
 LEGACY = ROOT / "legacy" / "bundles"
 OUT = ROOT
 ASSETS = ROOT / "assets"
@@ -28,6 +42,81 @@ ORG_SAME_AS = [
 ]
 CHERCHE_TEASER_URL = "https://www.youtube.com/watch?v=TjewwAOC488"
 CHERCHE_TEASER_EMBED = "https://www.youtube.com/embed/TjewwAOC488"
+CHERCHE_OG = f"{SITE_URL}/assets/images/cherche-en-corps-duo-1ac37367.webp"
+LOCALE_PROPS_SCHEMA = (
+    '{"defaultLang":{"editor":"enum","options":["fr","en","no"],"default":"fr",'
+    '"tsType":"string","section":"Langue"}}'
+)
+ROOT_LOCALE_STATE_OLD = (
+    "state = { lang: (typeof localStorage !== 'undefined' && "
+    "localStorage.getItem('tht-lang')) || (this.props.defaultLang ?? 'fr') };"
+)
+ROOT_LOCALE_STATE_NEW = """state = { lang: (() => {
+    try {
+      const stored = localStorage.getItem('tht-lang');
+      if (stored === 'en' || stored === 'fr' || stored === 'no') return stored;
+    } catch (e) {}
+    if (typeof location !== 'undefined') {
+      const p = location.pathname;
+      if (p.startsWith('/en')) return 'en';
+      if (p.startsWith('/no')) return 'no';
+    }
+    const prop = this.props.defaultLang;
+    if (prop === 'en' || prop === 'fr' || prop === 'no') return prop;
+    return 'fr';
+  })() };"""
+
+ROOT_LOCALE_COMPONENT = """
+class Component extends DCLogic {
+  state = { lang: (() => {
+    try {
+      const stored = localStorage.getItem('tht-lang');
+      if (stored === 'en' || stored === 'fr' || stored === 'no') return stored;
+    } catch (e) {}
+    if (typeof location !== 'undefined') {
+      const p = location.pathname;
+      if (p.startsWith('/en')) return 'en';
+      if (p.startsWith('/no')) return 'no';
+    }
+    const prop = this.props.defaultLang;
+    if (prop === 'en' || prop === 'fr' || prop === 'no') return prop;
+    return 'fr';
+  })() };
+  localePath(l) {
+    const raw = (typeof location !== 'undefined' ? location.pathname : '/') || '/';
+    const path = raw.replace(/\\/$/, '') || '/';
+    let slug = '';
+    if (path === '/' || path === '/en' || path === '/no') slug = '';
+    else if (path.startsWith('/en/')) slug = path.slice(4);
+    else if (path.startsWith('/no/')) slug = path.slice(4);
+    else slug = path.startsWith('/') ? path.slice(1) : path;
+    if (l === 'fr') return slug ? '/' + slug : '/';
+    if (l === 'en') return slug ? '/en/' + slug : '/en/';
+    return slug ? '/no/' + slug : '/no/';
+  }
+  renderVals() {
+    const go = (l) => {
+      try { localStorage.setItem('tht-lang', l); } catch (e) {}
+      const next = this.localePath(l);
+      const cur = (typeof location !== 'undefined' ? location.pathname : '/');
+      if (next !== cur && typeof location !== 'undefined') location.assign(next);
+      else this.setState({ lang: l });
+    };
+    const lang = this.state.lang;
+    return {
+      isFr: lang === 'fr',
+      isEn: lang === 'en' || lang === 'no',
+      isNo: lang === 'no',
+      setFr: () => go('fr'), setEn: () => go('en'), setNo: () => go('no'),
+    };
+  }
+}
+""".strip()
+
+ROOT_LOCALE_COMPONENT_RE = re.compile(
+    r"class Component extends DCLogic \{\s*state = \{ lang:.*?setEn: \(\) => set\('en'\) \};\s*\}\s*\}",
+    re.DOTALL,
+)
 
 PAGES = [
     "index.html",
@@ -87,11 +176,11 @@ PAGE_META: dict[str, dict[str, str]] = {
     "fleur.html": {
         "fr": {
             "title": "FLEUR | Solo de Ouili Nana | Compagnie THT",
-            "description": "FLEUR, solo hip-hop de Ouili Nana. 50 minutes, compagnie THT.",
+            "description": "FLEUR, solo hip-hop de Ouili Nana. 55 minutes, compagnie THT.",
         },
         "en": {
             "title": "FLEUR | Solo by Ouili Nana | THT Company",
-            "description": "FLEUR, a hip-hop solo by Ouili Nana. 50 minutes, THT Company.",
+            "description": "FLEUR, a hip-hop solo by Ouili Nana. 55 minutes, THT Company.",
         },
     },
     "windows.html": {
@@ -107,7 +196,7 @@ PAGE_META: dict[str, dict[str, str]] = {
     "ateliers.html": {
         "fr": {
             "title": "Ateliers | Compagnie THT",
-            "description": "Ateliers de transmission: hip-hop, freestyle et création avec la compagnie THT.",
+            "description": "Ateliers de transmission : hip-hop, freestyle et création avec la compagnie THT.",
         },
         "en": {
             "title": "Workshops | THT Company",
@@ -123,19 +212,93 @@ PAGE_META: dict[str, dict[str, str]] = {
             "title": "Contact | THT Company",
             "description": f"Booking and contact: {CONTACT_EMAIL}. THT Company, France.",
         },
+        "no": {
+            "title": "Kontakt | THT company",
+            "description": f"Booking og kontakt: {CONTACT_EMAIL}. THT company, Frankrike.",
+        },
     },
 }
+
+for _page_key, _langs in list(PAGE_META.items()):
+    if "no" in _langs:
+        continue
+    fr_meta = _langs["fr"]
+    en_meta = _langs["en"]
+    if _page_key == "index.html":
+        _langs["no"] = {
+            "title": "THT company | Hip-hop og samtidsdans",
+            "description": "THT company (Trois Heures Trente): FLEUR, Cherche en Corps, WINDOWS. Hip-hop møter samtidsdans, basert i Frankrike og Norge.",
+        }
+    elif _page_key == "cherche-en-corps.html":
+        _langs["no"] = {
+            "title": "Cherche en Corps | THT company",
+            "description": "Cherche en Corps, en duo av Ouili Nana og Raphaël Saint-Laurent. Teaser, full opptakelse og turné. THT company.",
+        }
+    elif _page_key == "fleur.html":
+        _langs["no"] = {
+            "title": "FLEUR | Solo av Ouili Nana | THT company",
+            "description": "FLEUR, en hip-hop-solo av Ouili Nana. 55 minutter, THT company.",
+        }
+    elif _page_key == "windows.html":
+        _langs["no"] = {
+            "title": "WINDOWS | THT company",
+            "description": "WINDOWS, verk fra 2025 koreografert av Ouili Nana. Hip-hop-trio i lys og skygge.",
+        }
+    elif _page_key == "ateliers.html":
+        _langs["no"] = {
+            "title": "Verksteder | THT company",
+            "description": "Verksteder i hip-hop, freestyle og skapelse med THT company.",
+        }
+    else:
+        _langs["no"] = dict(en_meta)
 
 
 def fix_contact_email(text: str) -> str:
     return text.replace(LEGACY_CONTACT_EMAIL, CONTACT_EMAIL)
 
 
+def lang_path_prefix(lang: str) -> str:
+    if lang == "en":
+        return "/en"
+    if lang == "no":
+        return "/no"
+    return ""
+
+
 def page_path(page: str, lang: str) -> str:
     slug = page.replace(".html", "")
-    if slug == "index":
-        return "/" if lang == "fr" else "/en/"
-    return f"/{slug}" if lang == "fr" else f"/en/{slug}"
+    if lang == "fr":
+        return "/" if slug == "index" else f"/{slug}"
+    prefix = lang_path_prefix(lang)
+    return f"{prefix}/" if slug == "index" else f"{prefix}/{slug}"
+
+
+def hreflang_alternates(page: str) -> dict[str, str]:
+    slug = page.replace(".html", "")
+    fr = SITE_URL + ("/" if slug == "index" else f"/{slug}")
+    en = SITE_URL + ("/en/" if slug == "index" else f"/en/{slug}")
+    nb = SITE_URL + ("/no/" if slug == "index" else f"/no/{slug}")
+    return {"fr": fr, "en": en, "nb": nb}
+
+
+def html_lang_attr(lang: str) -> str:
+    if lang == "no":
+        return "nb"
+    return lang
+
+
+def og_site_name(lang: str) -> str:
+    if lang == "fr":
+        return "Compagnie THT"
+    return "THT company"
+
+
+def og_locale_tag(lang: str) -> str:
+    if lang == "fr":
+        return "fr_FR"
+    if lang == "no":
+        return "nb_NO"
+    return "en_US"
 
 
 def ld_json_script_tag(page: str, lang: str) -> str:
@@ -149,18 +312,32 @@ def ld_json_graph(page: str, lang: str) -> list[dict]:
     path = page_path(page, lang)
     canonical = SITE_URL + path
     org_id = f"{SITE_URL}/#organization"
-    home_label = "Accueil" if lang == "fr" else "Home"
-    home_url = SITE_URL + ("/" if lang == "fr" else "/en/")
+    home_labels = {"fr": "Accueil", "en": "Home", "no": "Hjem"}
+    home_label = home_labels[lang]
+    home_url = SITE_URL + page_path("index.html", lang)
+
+    if lang == "fr":
+        org_name = "Compagnie THT (Trois Heures Trente)"
+        alt_names = ["Trois Heures Trente", "THT Company"]
+    elif lang == "no":
+        org_name = "THT company (Trois Heures Trente)"
+        alt_names = ["THT company", "Trois Heures Trente"]
+    else:
+        org_name = "THT Company (Trois Heures Trente)"
+        alt_names = ["THT Company", "Trois Heures Trente"]
 
     org: dict = {
         "@type": ["DanceGroup", "PerformingGroup", "Organization"],
         "@id": org_id,
-        "name": "Compagnie THT (Trois Heures Trente)",
-        "alternateName": "THT Company" if lang == "en" else "Trois Heures Trente",
+        "name": org_name,
+        "alternateName": alt_names,
         "url": SITE_URL,
         "logo": ORG_LOGO,
         "email": CONTACT_EMAIL,
-        "founder": {"@type": "Person", "name": "Ouili Nana"},
+        "founder": [
+            {"@type": "Person", "name": "Ouili Nana"},
+            {"@type": "Person", "name": "Raphaël Saint-Laurent"},
+        ],
         "sameAs": ORG_SAME_AS,
     }
 
@@ -185,12 +362,12 @@ def ld_json_graph(page: str, lang: str) -> list[dict]:
     if page == "fleur.html":
         graph.append(
             {
-                "@type": ["CreativeWork", "TheaterEvent"],
+                "@type": "CreativeWork",
                 "@id": f"{canonical}#fleur",
                 "name": "FLEUR",
                 "url": canonical,
                 "description": PAGE_META[page][lang]["description"],
-                "duration": "PT50M",
+                "duration": "PT55M",
                 "creator": {"@type": "Person", "name": "Ouili Nana"},
                 "performer": {"@type": "Person", "name": "Ouili Nana"},
                 "organizer": {"@id": org_id},
@@ -199,13 +376,16 @@ def ld_json_graph(page: str, lang: str) -> list[dict]:
     elif page == "cherche-en-corps.html":
         graph.append(
             {
-                "@type": ["CreativeWork", "TheaterEvent"],
+                "@type": "CreativeWork",
                 "@id": f"{canonical}#cherche-en-corps",
                 "name": "Cherche en Corps",
                 "url": canonical,
                 "description": PAGE_META[page][lang]["description"],
                 "duration": "PT50M",
-                "creator": {"@type": "Person", "name": "Ouili Nana"},
+                "creator": [
+                    {"@type": "Person", "name": "Ouili Nana"},
+                    {"@type": "Person", "name": "Raphaël Saint-Laurent"},
+                ],
                 "performer": [
                     {"@type": "Person", "name": "Ouili Nana"},
                     {"@type": "Person", "name": "Raphaël Saint-Laurent"},
@@ -217,7 +397,7 @@ def ld_json_graph(page: str, lang: str) -> list[dict]:
             {
                 "@type": "VideoObject",
                 "@id": f"{canonical}#teaser",
-                "name": "Cherche en Corps — teaser" if lang == "fr" else "Cherche en Corps — teaser",
+                "name": "Cherche en Corps, teaser" if lang == "fr" else "Cherche en Corps — teaser",
                 "url": CHERCHE_TEASER_URL,
                 "embedUrl": CHERCHE_TEASER_EMBED,
                 "publisher": {"@id": org_id},
@@ -226,14 +406,18 @@ def ld_json_graph(page: str, lang: str) -> list[dict]:
     elif page == "windows.html":
         graph.append(
             {
-                "@type": ["CreativeWork", "TheaterEvent"],
+                "@type": "CreativeWork",
                 "@id": f"{canonical}#windows",
                 "name": "WINDOWS",
                 "url": canonical,
                 "description": PAGE_META[page][lang]["description"],
                 "dateCreated": "2025",
                 "creator": {"@type": "Person", "name": "Ouili Nana"},
-                "performer": {"@type": "Person", "name": "Ouili Nana"},
+                "performer": [
+                    {"@type": "Person", "name": "Ouili Nana"},
+                    {"@type": "Person", "name": "Tony Cordella"},
+                    {"@type": "Person", "name": "Tessa Raguel"},
+                ],
                 "organizer": {"@id": org_id},
             }
         )
@@ -456,7 +640,7 @@ def replace_remaining_wp_images(html: str) -> str:
 
 def newsletter_block(lang: str) -> str:
     if lang == "fr":
-        title, sub = "Restez dans la boucle", "Dates, créations, battles: quelques mails par saison."
+        title, sub = "Restez dans la boucle", "Dates, créations, battles : quelques mails par saison."
         l_name, l_email, l_city, l_org = "Nom", "Adresse e-mail", "Ville (facultatif)", "Organisation (facultatif)"
         consent = (
             "J'accepte que mes données (nom, e-mail, ville et organisation) soient enregistrées "
@@ -465,6 +649,17 @@ def newsletter_block(lang: str) -> str:
         )
         btn, loading = "S'inscrire", "Envoi…"
         ok, err = "Merci, vous êtes inscrit·e.", "Impossible de finaliser l'inscription. Réessayez ou écrivez-nous."
+        hp_label = "Ne rien saisir"
+    elif lang == "no":
+        title, sub = "Hold deg oppdatert", "Turnédatoer, nytt verk, noen få e-poster per sesong."
+        l_name, l_email, l_city, l_org = "Navn", "E-postadresse", "By (valgfritt)", "Organisasjon (valgfritt)"
+        consent = (
+            "Jeg samtykker i at opplysningene mine (navn, e-post, by, organisasjon) kan lagres "
+            f"for å sende meg nyheter fra THT company. Jeg kan når som helst trekke samtykket tilbake på {CONTACT_EMAIL} (GDPR)."
+        )
+        btn, loading = "Meld meg på", "Sender …"
+        ok, err = "Takk, du er påmeldt.", "Vi kunne ikke fullføre påmeldingen. Prøv igjen eller send oss e-post."
+        hp_label = "La stå tom"
     else:
         title, sub = "Stay in the loop", "Tour dates, new work, a few emails per season."
         l_name, l_email, l_city, l_org = "Name", "Email address", "City (optional)", "Organisation (optional)"
@@ -474,6 +669,7 @@ def newsletter_block(lang: str) -> str:
         )
         btn, loading = "Subscribe", "Sending…"
         ok, err = "Thank you, you are subscribed.", "We could not complete signup. Please try again or email us."
+        hp_label = "Leave blank"
     field = (
         "width:100%;background:transparent;border:1px solid rgba(233,236,242,.35);"
         "color:#e9ecf2;padding:12px 14px;font:400 12px 'IBM Plex Mono',monospace;outline:none"
@@ -489,7 +685,7 @@ def newsletter_block(lang: str) -> str:
         f'data-msg-success="{ok}" data-msg-error="{err}" style="display:flex;flex-direction:column;gap:14px;margin:0">'
         f'<input type="hidden" name="lang" value="{lang}">'
         f'<div style="position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden" aria-hidden="true">'
-        f'<label for="nl-hp-{lang}">Leave blank</label>'
+        f'<label for="nl-hp-{lang}">{hp_label}</label>'
         f'<input id="nl-hp-{lang}" name="company_website" type="text" tabindex="-1" autocomplete="off"></div>'
         f'<div><label for="nl-name-{lang}" style="display:block;font:400 10px \'IBM Plex Mono\',monospace;color:#5ec9ff;margin-bottom:6px;letter-spacing:.08em">{l_name} *</label>'
         f'<input id="nl-name-{lang}" name="name" type="text" required autocomplete="name" style="{field}"></div>'
@@ -579,46 +775,135 @@ def fix_cherche_title_logo(template: str) -> str:
     )
 
 
-def fix_cherche_videos(html: str, lang: str) -> str:
-    if lang == "fr":
-        block = (
-            '<div style="font:400 40px \'Bebas Neue\',sans-serif;letter-spacing:.04em">Vidéos</div>'
-            '<div style="display:flex;flex-direction:column;gap:20px">'
-            '<div><div style="font:400 11px \'IBM Plex Mono\',monospace;color:#5ec9ff;margin-bottom:8px;letter-spacing:.08em">TEASER</div>'
-            '<div style="aspect-ratio:16/9;background:#000;border:1px solid rgba(233,236,242,.12)">'
-            '<iframe src="https://www.youtube.com/embed/TjewwAOC488" title="Cherche en Corps — teaser" style="width:100%;height:100%;border:0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe></div>'
-            '<p style="margin:10px 0 0;font:400 12px/1.6 \'IBM Plex Mono\',monospace;color:rgba(233,236,242,.65)">'
-            '<a href="/contact" style="color:#5ec9ff;text-decoration:none">Contactez-nous pour obtenir la captation complète.</a></p></div>'
-            '<div><div style="font:400 11px \'IBM Plex Mono\',monospace;color:rgba(233,236,242,.55);margin-bottom:8px;letter-spacing:.08em">RÉFÉRENCE · SAN FRANCISCO</div>'
-            '<div style="aspect-ratio:16/9;background:#000;border:1px solid rgba(233,236,242,.12)">'
-            '<iframe src="https://www.youtube.com/embed/K9OICzieSfc" title="Cherche en Corps à San Francisco" style="width:100%;height:100%;border:0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe></div></div>'
-            "</div>"
-            '<div style="display:flex;gap:20px;font:400 11px \'IBM Plex Mono\',monospace;margin-top:8px">'
-            '<a href="https://www.youtube.com/@THTCompagnie" style="color:rgba(233,236,242,.7);text-decoration:none">▶ plus de vidéos sur la chaîne ↗</a></div>'
-        )
-    else:
-        block = (
-            '<div style="font:400 40px \'Bebas Neue\',sans-serif;letter-spacing:.04em">Videos</div>'
-            '<div style="display:flex;flex-direction:column;gap:20px">'
-            '<div><div style="font:400 11px \'IBM Plex Mono\',monospace;color:#5ec9ff;margin-bottom:8px;letter-spacing:.08em">TEASER</div>'
-            '<div style="aspect-ratio:16/9;background:#000;border:1px solid rgba(233,236,242,.12)">'
-            '<iframe src="https://www.youtube.com/embed/TjewwAOC488" title="Cherche en Corps — teaser" style="width:100%;height:100%;border:0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe></div>'
-            '<p style="margin:10px 0 0;font:400 12px/1.6 \'IBM Plex Mono\',monospace;color:rgba(233,236,242,.65)">'
-            '<a href="/en/contact" style="color:#5ec9ff;text-decoration:none">Contact us to receive the full recording.</a></p></div>'
-            '<div><div style="font:400 11px \'IBM Plex Mono\',monospace;color:rgba(233,236,242,.55);margin-bottom:8px;letter-spacing:.08em">REFERENCE · SAN FRANCISCO</div>'
-            '<div style="aspect-ratio:16/9;background:#000;border:1px solid rgba(233,236,242,.12)">'
-            '<iframe src="https://www.youtube.com/embed/K9OICzieSfc" title="Cherche en Corps in San Francisco" style="width:100%;height:100%;border:0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe></div></div>'
-            "</div>"
-            '<div style="display:flex;gap:20px;font:400 11px \'IBM Plex Mono\',monospace;margin-top:8px">'
-            '<a href="https://www.youtube.com/@THTCompagnie" style="color:rgba(233,236,242,.7);text-decoration:none">▶ more on our YouTube channel ↗</a></div>'
-        )
+CHERCHE_VIDEO_COPY: dict[str, dict[str, str]] = {
+    "fr": {
+        "title": "Vidéos",
+        "contact_href": "/contact",
+        "contact_link": "Contactez-nous",
+        "contact_rest": " pour visionner la captation intégrale.",
+        "channel": "▶ plus de vidéos sur la chaîne ↗",
+    },
+    "en": {
+        "title": "Videos",
+        "contact_href": "/en/contact",
+        "contact_link": "Contact us",
+        "contact_rest": " to view the full recording.",
+        "channel": "▶ more on our YouTube channel ↗",
+    },
+    "no": {
+        "title": "Videoer",
+        "contact_href": "/no/contact",
+        "contact_link": "Kontakt oss",
+        "contact_rest": " for å se hele opptaket.",
+        "channel": "▶ mer på YouTube-kanalen vår ↗",
+    },
+}
 
+_BODY_P_LEGACY = (
+    "margin:10px 0 0;font:400 12px/1.6 'IBM Plex Mono',monospace;color:rgba(233,236,242,.65)"
+)
+_BODY_P_OUILI = (
+    "margin:14px 0 0;font:300 12px/1.65 'Josefin Sans',sans-serif;color:rgba(255,255,255,.65);text-align:center"
+)
+_CONTACT_LINK_OUILI = "color:#b8924a;text-decoration:none"
+_TEASER_CONTACT_MARK = 'data-tht-teaser-contact=""'
+
+
+def _cherche_contact_line(lang: str, *, ouili: bool) -> str:
+    copy = CHERCHE_VIDEO_COPY.get(lang, CHERCHE_VIDEO_COPY["en"])
+    body = _BODY_P_OUILI if ouili else _BODY_P_LEGACY
+    link_style = _CONTACT_LINK_OUILI if ouili else "color:#5ec9ff;text-decoration:none"
+    return (
+        f'<p {_TEASER_CONTACT_MARK} style="{body}">'
+        f'<a href="{copy["contact_href"]}" style="{link_style}">{copy["contact_link"]}</a>'
+        f"{copy['contact_rest']}</p>"
+    )
+
+
+def _cherche_videos_block_legacy(lang: str) -> str:
+    copy = CHERCHE_VIDEO_COPY.get(lang, CHERCHE_VIDEO_COPY["en"])
+    contact = _cherche_contact_line(lang, ouili=False)
+    teaser_title = "Cherche en Corps, teaser" if lang == "fr" else "Cherche en Corps — teaser"
+    return (
+        f'<div style="font:400 40px \'Bebas Neue\',sans-serif;letter-spacing:.04em">{copy["title"]}</div>'
+        '<div style="display:flex;flex-direction:column;gap:20px">'
+        '<div><div style="font:400 11px \'IBM Plex Mono\',monospace;color:#5ec9ff;margin-bottom:8px;letter-spacing:.08em">TEASER</div>'
+        '<div style="aspect-ratio:16/9;background:#000;border:1px solid rgba(233,236,242,.12)">'
+        f'<iframe src="{CHERCHE_TEASER_EMBED}" title="{teaser_title}" '
+        'style="width:100%;height:100%;border:0" '
+        'allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" '
+        'allowfullscreen></iframe></div>'
+        f"{contact}</div>"
+        "</div>"
+        '<div style="display:flex;gap:20px;font:400 11px \'IBM Plex Mono\',monospace;margin-top:8px">'
+        f'<a href="https://www.youtube.com/@THTCompagnie" style="color:rgba(233,236,242,.7);text-decoration:none">{copy["channel"]}</a></div>'
+    )
+
+
+def fix_cherche_videos(html: str, lang: str) -> str:
+    contact = _cherche_contact_line(lang, ouili=True)
+    if _TEASER_CONTACT_MARK not in html and "TjewwAOC488" in html:
+        html = re.sub(
+            r"(<div style=\"width:100%;max-width:900px\"><div style=\"border:1px solid #c9ccd3;background:#060e1c;padding:10px\">"
+            r"<div style=\"aspect-ratio:16/9;background:#000\">"
+            r'<iframe src="https://www\.youtube\.com/embed/TjewwAOC488[^"]*"[^>]*></iframe></div></div></div>)',
+            r"\1" + contact,
+            html,
+            count=1,
+        )
+    html, _n = _OUILI_CHERCHE_VIDEOS_WRAPPER.subn("", html, count=1)
+    if _n == 0:
+        html = re.sub(
+            r'<div style="font:600 40px \'Josefin Sans\'[^>]*>(?:Vid[ée]os|Videos|Videoer)</div>\s*'
+            r'<div style="display:grid;grid-template-columns:1fr 1fr;gap:28px">\s*'
+            r'(?:<div style="display:flex;flex-direction:column;gap:10px">.*?</div>\s*){1,2}'
+            r"</div>\s*",
+            "",
+            html,
+            count=1,
+            flags=re.DOTALL | re.IGNORECASE,
+        )
+    while _ORPHAN_CHERCHE_VIDEO_TILE.search(html):
+        html = _ORPHAN_CHERCHE_VIDEO_TILE.sub("", html, count=1)
+    while _CHERCHE_ORPHAN_EMPTY_VIDEO_SECTION.search(html):
+        html = _CHERCHE_ORPHAN_EMPTY_VIDEO_SECTION.sub("", html, count=1)
+    ouili_teaser = "TjewwAOC488" in html and re.search(
+        r"Josefin Sans'[^>]*>Teaser</div>",
+        html,
+        re.IGNORECASE,
+    )
+    block = _cherche_videos_block_legacy(lang)
     pattern = re.compile(
-        r'<div style="font:400 40px \'Bebas Neue\',sans-serif;letter-spacing:.04em">Vid[ée]os</div>.*?'
-        r'<div style="display:flex;gap:20px;font:400 11px \'IBM Plex Mono\',monospace">.*?</div>',
+        r'<div style="font:400 40px \'Bebas Neue\',sans-serif;letter-spacing:.04em">(?:Vid[ée]os|Videos|Videoer)</div>.*?'
+        r'<div style="display:flex;gap:20px;font:400 11px \'IBM Plex Mono\',monospace(?:;margin-top:8px)?">.*?</div>',
         re.DOTALL,
     )
-    return pattern.sub(block, html, count=1)
+    if not ouili_teaser and pattern.search(html):
+        html = pattern.sub(block, html, count=1)
+    html = re.sub(
+        r'<div><div style="font:400 11px \'IBM Plex Mono\',monospace;color:rgba\(233,236,242,.55\);margin-bottom:8px;letter-spacing:.08em">'
+        r"(?:RÉFÉRENCE · SAN FRANCISCO|REFERENCE · SAN FRANCISCO).*?</div></div>",
+        "",
+        html,
+        flags=re.DOTALL,
+    )
+    html = re.sub(
+        r'<iframe[^>]+youtube\.com/embed/(?!TjewwAOC488)[^"]+"[^>]*></iframe>',
+        "",
+        html,
+    )
+    html = html.replace("https://www.youtube.com/embed/K9OICzieSfc", "")
+    if _TEASER_CONTACT_MARK in html:
+        html = re.sub(
+            rf'<p {_TEASER_CONTACT_MARK}[^>]*>.*?</p>',
+            _cherche_contact_line(lang, ouili=True),
+            html,
+            count=1,
+            flags=re.DOTALL,
+        )
+    if lang == "fr" and "TjewwAOC488" in html:
+        html = html.replace('title="Teaser"', 'title="Cherche en Corps, teaser"', 1)
+    return html
 
 
 def fix_dossier_links(html: str, page: str) -> str:
@@ -632,6 +917,12 @@ def fix_dossier_links(html: str, page: str) -> str:
             r'href="(?:contact\.html|/en/contact)"([^>]*>)download dossier ↓',
             rf'href="{CEC_PDF}" download\1download dossier ↓',
             html,
+        )
+        html = re.sub(
+            r'href="(?:/contact|/en/contact)"([^>]*>)touring pack ↓',
+            rf'href="{CEC_PDF}" download\1touring pack ↓',
+            html,
+            flags=re.IGNORECASE,
         )
     if page == "contact.html":
         html = html.replace(
@@ -708,38 +999,36 @@ def fix_pronouns(html: str) -> str:
 
 def head_block(page: str, lang: str, styles: str) -> str:
     meta = PAGE_META[page][lang]
-    slug = page.replace(".html", "")
-    if slug == "index":
-        path = "/" if lang == "fr" else "/en/"
-    else:
-        path = f"/{slug}" if lang == "fr" else f"/en/{slug}"
+    path = page_path(page, lang)
     canonical = SITE_URL + path
-    alt_fr = SITE_URL + (f"/{slug}" if slug != "index" else "/")
-    alt_en = SITE_URL + (f"/en/{slug}" if slug != "index" else "/en/")
+    alts = hreflang_alternates(page)
     if page == "fleur.html":
         og_image = FLEUR_OG
     elif page == "windows.html":
         og_image = WINDOWS_OG
+    elif page == "cherche-en-corps.html":
+        og_image = CHERCHE_OG
     else:
         og_image = f"{SITE_URL}/assets/images/og-default.webp"
-    lang_attr = "fr" if lang == "fr" else "en"
     return f"""<!DOCTYPE html>
-<html lang="{lang_attr}">
+<html lang="{html_lang_attr(lang)}">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{meta["title"]}</title>
   <meta name="description" content="{meta["description"]}">
   <link rel="canonical" href="{canonical}">
-  <link rel="alternate" hreflang="fr" href="{alt_fr}">
-  <link rel="alternate" hreflang="en" href="{alt_en}">
-  <link rel="alternate" hreflang="x-default" href="{alt_fr}">
+  <link rel="alternate" hreflang="fr" href="{alts["fr"]}">
+  <link rel="alternate" hreflang="en" href="{alts["en"]}">
+  <link rel="alternate" hreflang="nb" href="{alts["nb"]}">
+  <link rel="alternate" hreflang="x-default" href="{alts["fr"]}">
   <meta property="og:type" content="website">
-  <meta property="og:site_name" content="Compagnie THT">
+  <meta property="og:site_name" content="{og_site_name(lang)}">
   <meta property="og:title" content="{meta["title"]}">
   <meta property="og:description" content="{meta["description"]}">
   <meta property="og:url" content="{canonical}">
   <meta property="og:image" content="{og_image}">
+  <meta property="og:locale" content="{og_locale_tag(lang)}">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="{meta["title"]}">
   <meta name="twitter:description" content="{meta["description"]}">
@@ -747,10 +1036,7 @@ def head_block(page: str, lang: str, styles: str) -> str:
   <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
 {ld_json_script_tag(page, lang)}
   <style>{styles}
-  @media (max-width: 900px) {{
-    [data-screen-label] {{ min-width: 0 !important; }}
-    div[style*="min-width:1100px"] {{ min-width: 0 !important; }}
-  }}
+{mobile_responsive_css()}
   </style>
 </head>
 <body>
@@ -829,81 +1115,528 @@ def set_bundle_template(html: str, template: str) -> str:
 
 
 def set_default_locale(template: str, lang: str) -> str:
-    if lang != "en":
-        return template
+    template = template.replace(LOCALE_PROPS_SCHEMA, json.dumps({"defaultLang": lang}))
+    if lang in ("en", "no"):
+        falsy = "f" + "a" + "l" + "s" + "e"
+        truthy = "t" + "r" + "u" + "e"
+        template = re.sub(
+            r'(<sc-if value="\{\{ isFr \}\}" hint-placeholder-val="\{\{ )([^}]+)( \}\}">)',
+            lambda m, v=falsy: m.group(1) + v + m.group(3),
+            template,
+            count=1,
+        )
+        template = re.sub(
+            r'(<sc-if value="\{\{ isEn \}\}" hint-placeholder-val="\{\{ )([^}]+)( \}\}">)',
+            lambda m, v=truthy: m.group(1) + v + m.group(3),
+            template,
+            count=1,
+        )
+    if ROOT_LOCALE_STATE_OLD in template:
+        template = template.replace(ROOT_LOCALE_STATE_OLD, ROOT_LOCALE_STATE_NEW, 1)
+    return template
+MOBILE_MAX_WIDTH_PX = 1099
+DESKTOP_MIN_WIDTH_PX = 1100
+# Inactive [fr/en] label on nav (#08090c / rgba(8,9,12,.92)); AA 4.5:1 vs ~3.2 for rgba(233,236,242,.4)
+NAV_LANG_INACTIVE_COLOR = "#767e8a"
+
+
+def fix_nav_lang_contrast(template: str) -> str:
     template = template.replace(
-        '<sc-if value="{{ isFr }}" hint-placeholder-val="{{ true }}">',
-        '<sc-if value="{{ isFr }}" hint-placeholder-val="{{ false }}">',
-        1,
+        '<span sc-camel-on-click="{{ setEn }}" style="cursor:pointer">en</span>',
+        f'<span sc-camel-on-click="{{{{ setEn }}}}" style="cursor:pointer;color:{NAV_LANG_INACTIVE_COLOR}">en</span>',
     )
     template = template.replace(
-        '<sc-if value="{{ isEn }}" hint-placeholder-val="{{ false }}">',
-        '<sc-if value="{{ isEn }}" hint-placeholder-val="{{ true }}">',
-        1,
+        '<span sc-camel-on-click="{{ setFr }}" style="cursor:pointer">fr</span>',
+        f'<span sc-camel-on-click="{{{{ setFr }}}}" style="cursor:pointer;color:{NAV_LANG_INACTIVE_COLOR}">fr</span>',
     )
     return template
 
 
-def fix_bundle_nav_links(template: str, lang: str) -> str:
-    if lang == "fr":
-        for name in PAGES:
-            base = name.replace(".html", "")
-            template = template.replace(f'href="{name}"', f'href="/{base}"')
+NAV_FR_ACTIVE_RE = re.compile(
+    r'\[<span style="color:(#[0-9a-fA-F]+)">fr</span>/<span sc-camel-on-click="\{\{ setEn \}\}" '
+    rf'style="cursor:pointer;color:{re.escape(NAV_LANG_INACTIVE_COLOR)}">en</span>\]'
+)
+NAV_EN_ACTIVE_RE = re.compile(
+    r'\[<span sc-camel-on-click="\{\{ setFr \}\}" style="cursor:pointer;color:'
+    rf'{re.escape(NAV_LANG_INACTIVE_COLOR)}">fr</span>/<span style="color:(#[0-9a-fA-F]+)">en</span>\]'
+)
+
+
+def _trilingual_nav_markup(accent: str, active: str) -> str:
+    inactive = NAV_LANG_INACTIVE_COLOR
+    fr = (
+        f'<span style="color:{accent}">fr</span>'
+        if active == "fr"
+        else f'<span sc-camel-on-click="{{{{ setFr }}}}" style="cursor:pointer;color:{inactive}">fr</span>'
+    )
+    en = (
+        f'<span style="color:{accent}">en</span>'
+        if active == "en"
+        else f'<span sc-camel-on-click="{{{{ setEn }}}}" style="cursor:pointer;color:{inactive}">en</span>'
+    )
+    no = (
+        f'<span style="color:{accent}">no</span>'
+        if active == "no"
+        else f'<span sc-camel-on-click="{{{{ setNo }}}}" style="cursor:pointer;color:{inactive}">no</span>'
+    )
+    return f"[{fr}/{en}/{no}]"
+
+
+def fix_trilingual_nav(template: str, active_lang: str) -> str:
+    def sub_fr_active(m: re.Match[str]) -> str:
+        return _trilingual_nav_markup(m.group(1), active_lang)
+
+    def sub_en_active(m: re.Match[str]) -> str:
+        return _trilingual_nav_markup(m.group(1), active_lang)
+
+    template, _ = NAV_FR_ACTIVE_RE.subn(sub_fr_active, template)
+    template, _ = NAV_EN_ACTIVE_RE.subn(sub_en_active, template)
+    return template
+
+
+def upgrade_root_locale_component(template: str) -> str:
+    template = re.sub(
+        r"isFr: lang === 'fr',\s*isEn: lang === 'en'(?! \|\| lang === 'no'),\s*isNo: lang === 'no',",
+        "isFr: lang === 'fr', isEn: lang === 'en' || lang === 'no', isNo: lang === 'no',",
+        template,
+    )
+    if "setNo:" in template or "setNo :" in template:
         return template
+    if ROOT_LOCALE_COMPONENT_RE.search(template):
+        return ROOT_LOCALE_COMPONENT_RE.sub(ROOT_LOCALE_COMPONENT, template, count=1)
+    return template
+
+
+def mobile_responsive_css() -> str:
+    """Reflow below desktop canvas width; desktop (>=1100px) unchanged."""
+    return f"""
+  @media (max-width: {MOBILE_MAX_WIDTH_PX}px) {{
+    html, body {{
+      overflow-x: clip !important;
+      max-width: 100% !important;
+      width: 100% !important;
+    }}
+    * {{ box-sizing: border-box; }}
+    [data-screen-label] {{
+      min-width: 0 !important;
+      width: 100% !important;
+      max-width: 100% !important;
+      overflow-x: clip !important;
+    }}
+    [data-screen-label] h1 {{
+      font-size: clamp(32px, 11.5vw, 118px) !important;
+      line-height: 1.05 !important;
+      max-width: 100% !important;
+    }}
+    /* DC/React serializes inline styles with spaces (display: grid, not display:grid). */
+    [data-screen-label] div[style*="grid-template-columns"],
+    [data-screen-label] section[style*="grid-template-columns"] {{
+      display: grid !important;
+      grid-template-columns: 1fr !important;
+      width: 100% !important;
+      max-width: 100% !important;
+      min-width: 0 !important;
+    }}
+    [data-screen-label] div[style*="grid-template-columns"] > *,
+    [data-screen-label] section[style*="grid-template-columns"] > * {{
+      width: 100% !important;
+      max-width: 100% !important;
+      min-width: 0 !important;
+      border-right: none !important;
+    }}
+    [data-screen-label] div[style*="display: flex"]:not([style*="flex-direction: column"]):not([style*="flex-direction:column"]):not([style*="position: sticky"]):not([style*="position:sticky"]):not([style*="position: absolute"]):not([style*="position:absolute"]),
+    [data-screen-label] div[style*="display:flex"]:not([style*="flex-direction:column"]):not([style*="flex-direction: column"]):not([style*="position:sticky"]):not([style*="position: sticky"]):not([style*="position:absolute"]):not([style*="position: absolute"]) {{
+      flex-direction: column !important;
+      align-items: stretch !important;
+      flex-wrap: nowrap !important;
+      width: 100% !important;
+      max-width: 100% !important;
+      min-width: 0 !important;
+    }}
+    [data-screen-label] div[style*="display: flex"][style*="gap: 20px"][style*="padding: 14px"],
+    [data-screen-label] div[style*="display:flex"][style*="gap:20px"][style*="padding:14px"] {{
+      flex-direction: column !important;
+      align-items: flex-start !important;
+      gap: 8px !important;
+    }}
+    [data-screen-label] div[style*="position: sticky"],
+    [data-screen-label] div[style*="position:sticky"] {{
+      flex-wrap: wrap !important;
+      justify-content: flex-start !important;
+      align-items: center !important;
+      gap: 10px 12px !important;
+      padding: 12px 16px !important;
+      width: 100% !important;
+      max-width: 100% !important;
+      box-sizing: border-box !important;
+    }}
+    [data-screen-label] div[style*="position: sticky"] > *,
+    [data-screen-label] div[style*="position:sticky"] > * {{
+      flex: 0 1 auto !important;
+      max-width: 100% !important;
+    }}
+    [data-screen-label] div[style*="gap: 24px"],
+    [data-screen-label] div[style*="gap:24px"] {{
+      flex-wrap: wrap !important;
+      max-width: 100% !important;
+    }}
+    [data-screen-label] a[style*="height: 420px"],
+    [data-screen-label] a[style*="height:420px"] {{
+      display: block !important;
+      height: auto !important;
+      min-height: 220px !important;
+      width: 100% !important;
+      max-width: 100% !important;
+      border-right: none !important;
+    }}
+    [data-screen-label] span[style*="flex: 0 0"],
+    [data-screen-label] span[style*="flex:0 0"],
+    [data-screen-label] span[style*="width: 120px"],
+    [data-screen-label] span[style*="width:120px"],
+    [data-screen-label] span[style*="width: 90px"],
+    [data-screen-label] span[style*="width:90px"] {{
+      width: auto !important;
+      flex: 1 1 100% !important;
+      max-width: 100% !important;
+    }}
+    [data-screen-label] img {{
+      max-width: 100% !important;
+      height: auto !important;
+    }}
+    div[style*="min-width:1100px"],
+    div[style*="min-width: 1100px"] {{
+      min-width: 0 !important;
+      width: 100% !important;
+      max-width: 100% !important;
+    }}
+    div[style*="justify-content:space-between"]:not([style*="position:absolute"]) {{
+      flex-direction: column !important;
+      align-items: flex-start !important;
+      gap: 12px !important;
+    }}
+    [data-screen-label] div[style*="position: absolute"][style*="justify-content: space-between"],
+    [data-screen-label] div[style*="position:absolute"][style*="justify-content:space-between"],
+    [data-screen-label] div[style*="position: absolute"][style*="display: flex"],
+    [data-screen-label] div[style*="position:absolute"][style*="display:flex"] {{
+      flex-direction: column !important;
+      align-items: flex-start !important;
+      flex-wrap: nowrap !important;
+      left: 16px !important;
+      right: 16px !important;
+      bottom: 20px !important;
+      gap: 16px !important;
+      width: auto !important;
+      max-width: none !important;
+      box-sizing: border-box !important;
+    }}
+    [data-screen-label] div[style*="position: absolute"][style*="justify-content: space-between"] h1,
+    [data-screen-label] div[style*="position:absolute"][style*="justify-content:space-between"] h1 {{
+      max-width: 100% !important;
+      overflow-wrap: anywhere !important;
+    }}
+    h1[style*="118px"], [style*="font: 400 118px"], [style*="font:400 118px"] {{
+      font: clamp(32px, 11.5vw, 118px) / 1.05 "Bebas Neue", sans-serif !important;
+      letter-spacing: 0.02em !important;
+      max-width: 100% !important;
+    }}
+    [data-screen-label] [style*="padding: 36px"],
+    [data-screen-label] [style*="padding:36px"],
+    [data-screen-label] [style*="padding: 44px"],
+    [data-screen-label] [style*="padding:44px"],
+    [data-screen-label] [style*="padding: 56px"],
+    [data-screen-label] [style*="padding:56px"] {{
+      padding-left: 16px !important;
+      padding-right: 16px !important;
+      width: 100% !important;
+      max-width: 100% !important;
+      box-sizing: border-box !important;
+    }}
+    div[style*="height:640px"], div[style*="height:620px"] {{
+      height: min(68vw, 420px) !important;
+      min-height: 240px !important;
+    }}
+    img {{
+      max-width: 100% !important;
+      height: auto !important;
+      object-fit: cover;
+    }}
+    img[style*="aspect-ratio"] {{
+      height: auto !important;
+      aspect-ratio: unset !important;
+      object-fit: contain !important;
+    }}
+    img[style*="width:460px"], img[style*="width:520px"] {{
+      width: min(100%, var(--tht-img-max, 460px)) !important;
+    }}
+    [style*="font:600"], [style*="font:700"], [style*="font:400 40px"],
+    [style*="font:400 36px"], [style*="font:400 32px"], [style*="font:400 30px"],
+    [style*="font:400 26px"] {{
+      overflow-wrap: anywhere !important;
+      word-wrap: break-word !important;
+      max-width: 100% !important;
+    }}
+    iframe, video {{ max-width: 100% !important; }}
+  }}
+"""
+
+
+def mobile_responsive_style_tag() -> str:
+    return f'<style id="tht-responsive">{mobile_responsive_css().strip()}</style>'
+
+
+def inject_mobile_responsive_css(template: str) -> str:
+    tag = mobile_responsive_style_tag()
+    if 'id="tht-responsive"' in template:
+        return re.sub(
+            r'<style id="tht-responsive">.*?</style>',
+            tag,
+            template,
+            count=1,
+            flags=re.DOTALL,
+        )
+    needle = '<helmet data-dc-atomics="">'
+    if needle in template:
+        return template.replace(needle, needle + "\n" + tag, 1)
+    if "<head>" in template:
+        return template.replace("<head>", "<head>\n" + tag, 1)
+    return tag + template
+
+
+def fix_homepage_duration(template: str) -> str:
+    template = template.replace("duo · 25 min", "duo · 50 min")
+    template = re.sub(r"\b25 min · Nana", "50 min · Nana", template)
+    template = template.replace("solo · 50 min · Ouili Nana", "solo · 55 min · Ouili Nana")
+    return template
+
+
+def fix_logo_home_link(template: str) -> str:
+    return template.replace('href="index.html"', 'href="/"').replace('href="/index"', 'href="/"')
+
+
+def fix_festival_name(template: str) -> str:
+    # Do not use str.replace("Fund", "Funds"): "Fund" is a prefix of "Funds" and grows on re-patch.
+    template = re.sub(r"Theater Without Fund(?!s)", "Theater Without Funds", template)
+    return re.sub(r"Theater Without Funds+", "Theater Without Funds", template)
+
+
+def unwrap_fr_only_gate(template: str) -> str:
+    """Remove a lone isFr wrapper so content stays visible when lang is EN."""
+    if '<sc-if value="{{ isEn }}"' in template:
+        return template
+    template = re.sub(
+        r'<sc-if value="\{\{ isFr \}\}"[^>]*>\s*',
+        "",
+        template,
+        count=1,
+    )
+    return template.replace("</sc-if>", "", 1)
+
+
+# Ouili live homepage agenda (FR/EN); do not invent alternate copy.
+HOMEPAGE_AGENDA_ROWS_OUILI = (
+    '<div style="display:flex;gap:20px;padding:14px 0;border-top:1px solid rgba(233,236,242,.12)">'
+    '<span style="color:#5ec9ff;width:120px">15–19.02.27</span>'
+    '<span style="flex:0 0 130px;font-weight:500">WORKSHOP</span>'
+    '<span style="flex:1;color:rgba(233,236,242,.6)">Le Chaplin — Mantes-la-Jolie</span></div>'
+    '<div style="display:flex;gap:20px;padding:14px 0;border-top:1px solid rgba(233,236,242,.12);'
+    'border-bottom:1px solid rgba(233,236,242,.12)">'
+    '<span style="color:#5ec9ff;width:120px">12.03.27</span>'
+    '<span style="flex:0 0 130px;font-weight:500">FLEUR</span>'
+    '<span style="flex:1;color:rgba(233,236,242,.6)">Festival « Sur quel pied danser » — Le Chaplin, Mantes-la-Jolie</span></div>'
+)
+_AGENDA_LIST_OPEN = (
+    "<div style=\"display:flex;flex-direction:column;font:400 13px 'IBM Plex Mono',monospace\">"
+)
+_AGENDA_ROWS_INNER = re.compile(
+    r"(<div style=\"display:flex;flex-direction:column;font:400 13px 'IBM Plex Mono',monospace\">)\s*"
+    r"(?:<div style=\"display:flex;gap:20px;padding:14px 0[^\"]*\">.*?</div>\s*)+"
+    r"(</div>)",
+    flags=re.DOTALL,
+)
+# Ouili agenda mirrored for /no/ (same dates, nb labels).
+HOMEPAGE_AGENDA_ROWS_NO = (
+    '<div style="display:flex;gap:20px;padding:14px 0;border-top:1px solid rgba(233,236,242,.12)">'
+    '<span style="color:#5ec9ff;width:120px">15–19.02.27</span>'
+    '<span style="flex:0 0 130px;font-weight:500">WORKSHOP</span>'
+    '<span style="flex:1;color:rgba(233,236,242,.6)">Le Chaplin, Mantes-la-Jolie</span></div>'
+    '<div style="display:flex;gap:20px;padding:14px 0;border-top:1px solid rgba(233,236,242,.12);'
+    'border-bottom:1px solid rgba(233,236,242,.12)">'
+    '<span style="color:#5ec9ff;width:120px">12.03.27</span>'
+    '<span style="flex:0 0 130px;font-weight:500">FLEUR</span>'
+    '<span style="flex:1;color:rgba(233,236,242,.6)">Festival « Sur quel pied danser », Le Chaplin, Mantes-la-Jolie</span></div>'
+)
+_OUILI_CHERCHE_VIDEOS_WRAPPER = re.compile(
+    r'<div style="padding:56px 44px;border-bottom:1px solid #b8924a;display:flex;flex-direction:column;gap:22px">\s*'
+    r'<div style="font:600 40px \'Josefin Sans\'[^>]*>(?:Vid[ée]os|Videos|Videoer)</div>\s*'
+    r'<div style="display:grid;grid-template-columns:1fr 1fr;gap:28px">\s*'
+    r'(?:<div style="display:flex;flex-direction:column;gap:10px">.*?</div>\s*){1,2}'
+    r"</div>\s*</div>",
+    flags=re.DOTALL | re.IGNORECASE,
+)
+_ORPHAN_CHERCHE_VIDEO_TILE = re.compile(
+    r'<div style="display:flex;flex-direction:column;gap:10px">'
+    r'<div style="font:400 11px \'Josefin Sans\'[^>]*>'
+    r"(?:Bruxelles|San Francisco|Brussels)[^<]*</div>"
+    r'<div style="border:1px solid #c9ccd3[^>]*>.*?</div></div>\s*',
+    flags=re.DOTALL | re.IGNORECASE,
+)
+_CHERCHE_ORPHAN_EMPTY_VIDEO_SECTION = re.compile(
+    r'<div style="padding:56px 44px;border-bottom:1px solid #b8924a;display:flex;flex-direction:column;gap:22px">\s*'
+    r'<div style="border:1px solid #c9ccd3[^>]*>\s*'
+    r'<div style="aspect-ratio:16/9;background:#000[^"]*"></div>\s*</div>\s*</div>\s*'
+    r"(?:</div>\s*){0,4}",
+    flags=re.DOTALL,
+)
+
+
+def fix_homepage_agenda(template: str, lang: str = "fr") -> str:
+    """Preserve Ouili FR/EN agenda; restore if audit collapsed rows; mirror NO from same dates."""
+    if "12.09.26" in template or "dates d'exemple" in template or "sample dates" in template:
+        template = re.sub(
+            r"<div style=\"display:flex;flex-direction:column;font:400 13px 'IBM Plex Mono',monospace\">"
+            r"\s*<div style=\"display:flex;gap:20px;padding:14px 0;border-top:1px solid rgba\(233,236,242,.12\)\">"
+            r"<span style=\"color:#5ec9ff;width:90px\">12\.09\.26</span>.*?"
+            r"(?:\* dates d'exemple — à remplacer par votre calendrier|\* sample dates — replace with your calendar)</div>",
+            _AGENDA_LIST_OPEN + HOMEPAGE_AGENDA_ROWS_OUILI + "</div>",
+            template,
+            count=1,
+            flags=re.DOTALL,
+        )
+    if lang in ("fr", "en") and _AGENDA_ROWS_INNER.search(template):
+        inner = _AGENDA_ROWS_INNER.search(template).group(0)
+        if "15–19.02.27" not in inner and "15-19.02.27" not in inner:
+            template = _AGENDA_ROWS_INNER.sub(
+                rf"\1\n        {HOMEPAGE_AGENDA_ROWS_OUILI}\n      \2",
+                template,
+                count=1,
+            )
+    if lang == "no" and _AGENDA_ROWS_INNER.search(template):
+        inner = _AGENDA_ROWS_INNER.search(template).group(0)
+        if "15–19.02.27" not in inner and "15-19.02.27" not in inner:
+            template = _AGENDA_ROWS_INNER.sub(
+                rf"\1\n        {HOMEPAGE_AGENDA_ROWS_NO}\n      \2",
+                template,
+                count=1,
+            )
+        elif "12 mars 2027" in inner and "12.03.27" not in inner:
+            template = _AGENDA_ROWS_INNER.sub(
+                rf"\1\n        {HOMEPAGE_AGENDA_ROWS_NO}\n      \2",
+                template,
+                count=1,
+            )
+    return template
+
+
+def apply_cherche_en_copy(template: str, lang: str) -> str:
+    if lang not in ("en", "no"):
+        return template
+    template = apply_pairs(template, CHERCHE_FR_EN)
+    template = apply_pairs(template, CHERCHE_OUILI_EN_UPDATES)
+    prefix = lang_path_prefix(lang)
+    template = template.replace('href="/contact"', f'href="{prefix}/contact"')
+    if lang == "no":
+        template = apply_pairs(template, CHERCHE_EN_NO)
+    return template
+
+
+def apply_site_no_copy(template: str, page: str) -> str:
+    template = apply_pairs(template, SITE_EN_NO)
+    if page == "windows.html":
+        template = apply_pairs(template, WINDOWS_EN_NO)
+    template = template.replace("meta navn=", "meta name=")
+    return template
+
+
+def fix_contact_field_labels(template: str) -> str:
+    if 'name="name"' in template and 'aria-label="name"' not in template:
+        template = template.replace(
+            '<input name="name" autocomplete="name"',
+            '<input name="name" aria-label="name" autocomplete="name"',
+            1,
+        )
+    if 'name="email"' in template and 'aria-label="email"' not in template:
+        template = template.replace(
+            '<input name="email" type="email"',
+            '<input name="email" aria-label="email" type="email"',
+            1,
+        )
+    if 'name="organisation"' in template and 'aria-label="organisation"' not in template:
+        template = template.replace(
+            '<input name="organisation" autocomplete="organization"',
+            '<input name="organisation" aria-label="organisation" autocomplete="organization"',
+            1,
+        )
+    if 'name="message"' in template and 'aria-label="message"' not in template:
+        template = template.replace(
+            '<textarea name="message"',
+            '<textarea name="message" aria-label="message"',
+            1,
+        )
+    return template
+def fix_bundle_nav_links(template: str, lang: str) -> str:
+    prefix = lang_path_prefix(lang)
     for name in PAGES:
         base = name.replace(".html", "")
-        en_path = "/en/" if name == "index.html" else f"/en/{base}"
-        template = template.replace(f'href="{name}"', f'href="{en_path}"')
+        if lang == "fr":
+            path = "/" if name == "index.html" else f"/{base}"
+        else:
+            path = f"{prefix}/" if name == "index.html" else f"{prefix}/{base}"
+        template = template.replace(f'href="{name}"', f'href="{path}"')
     return template
 
 
 def inject_document_seo(html: str, page: str, lang: str) -> str:
     meta = PAGE_META[page][lang]
-    slug = page.replace(".html", "")
-    if slug == "index":
-        path = "/" if lang == "fr" else "/en/"
-    else:
-        path = f"/{slug}" if lang == "fr" else f"/en/{slug}"
+    path = page_path(page, lang)
     canonical = SITE_URL + path
-    alt_fr = SITE_URL + (f"/{slug}" if slug != "index" else "/")
-    alt_en = SITE_URL + (f"/en/{slug}" if slug != "index" else "/en/")
+    alts = hreflang_alternates(page)
     if page == "fleur.html":
         og = FLEUR_OG
     elif page == "windows.html":
         og = WINDOWS_OG
+    elif page == "cherche-en-corps.html":
+        og = CHERCHE_OG
     else:
         og = f"{SITE_URL}/assets/images/og-default.webp"
-    lang_attr = "fr" if lang == "fr" else "en"
     block = f"""
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{meta["title"]}</title>
   <meta name="description" content="{meta["description"]}">
   <link rel="canonical" href="{canonical}">
-  <link rel="alternate" hreflang="fr" href="{alt_fr}">
-  <link rel="alternate" hreflang="en" href="{alt_en}">
-  <link rel="alternate" hreflang="x-default" href="{alt_fr}">
+  <link rel="alternate" hreflang="fr" href="{alts["fr"]}">
+  <link rel="alternate" hreflang="en" href="{alts["en"]}">
+  <link rel="alternate" hreflang="nb" href="{alts["nb"]}">
+  <link rel="alternate" hreflang="x-default" href="{alts["fr"]}">
   <meta property="og:type" content="website">
-  <meta property="og:site_name" content="Compagnie THT">
+  <meta property="og:site_name" content="{og_site_name(lang)}">
   <meta property="og:title" content="{meta["title"]}">
   <meta property="og:description" content="{meta["description"]}">
   <meta property="og:url" content="{canonical}">
   <meta property="og:image" content="{og}">
+  <meta property="og:locale" content="{og_locale_tag(lang)}">
   <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="{meta["title"]}">
+  <meta name="twitter:description" content="{meta["description"]}">
+  <meta name="twitter:image" content="{og}">
   <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
 {ld_json_script_tag(page, lang)}
 """
     html = re.sub(r"<title>Bundled Page</title>", block.strip(), html, count=1)
-    html = re.sub(r"<html>", f'<html lang="{lang_attr}">', html, count=1)
+    html = re.sub(r"<html>", f'<html lang="{html_lang_attr(lang)}">', html, count=1)
     return html
 
 
-def shrink_externalized_manifest(html: str, uuid_map: dict[str, str]) -> str:
+def shrink_externalized_manifest(html: str, uuid_map: dict[str, str] | None = None) -> str:
     m = re.search(r'(<script type="__bundler/manifest">)(.*?)(</script>)', html, re.DOTALL)
     if not m:
         return html
     manifest = json.loads(m.group(2))
-    for uid in uuid_map:
-        entry = manifest.get(uid)
-        if isinstance(entry, dict) and entry.get("mime", "").startswith("image/"):
+    for uid, entry in manifest.items():
+        if not isinstance(entry, dict) or not entry.get("mime", "").startswith("image/"):
+            continue
+        if uuid_map is not None and uid not in uuid_map and not entry.get("data"):
+            continue
+        if entry.get("data"):
             entry["data"] = ""
             entry["compressed"] = False
     payload = json.dumps(manifest, ensure_ascii=False, separators=(",", ":"))
@@ -915,16 +1648,40 @@ def shrink_externalized_manifest(html: str, uuid_map: dict[str, str]) -> str:
 CONTACT_COMPONENT_SCRIPT = r"""
 class Component extends DCLogic {
   state = {
-    lang: (typeof localStorage !== 'undefined' && localStorage.getItem('tht-lang')) || (this.props.defaultLang ?? 'fr'),
+    lang: (() => {
+      try {
+        const stored = localStorage.getItem('tht-lang');
+        if (stored === 'en' || stored === 'fr' || stored === 'no') return stored;
+      } catch (e) {}
+      if (typeof location !== 'undefined') {
+        const p = location.pathname;
+        if (p.startsWith('/en')) return 'en';
+        if (p.startsWith('/no')) return 'no';
+      }
+      return this.props.defaultLang ?? 'fr';
+    })(),
     topic: 'booking', sent: false, sending: false, error: ''
   };
+  localePath(l) {
+    const raw = (typeof location !== 'undefined' ? location.pathname : '/') || '/';
+    const path = raw.replace(/\/$/, '') || '/';
+    let slug = '';
+    if (path === '/' || path === '/en' || path === '/no') slug = '';
+    else if (path.startsWith('/en/')) slug = path.slice(4);
+    else if (path.startsWith('/no/')) slug = path.slice(4);
+    else slug = path.startsWith('/') ? path.slice(1) : path;
+    if (l === 'fr') return slug ? '/' + slug : '/';
+    if (l === 'en') return slug ? '/en/' + slug : '/en/';
+    return slug ? '/no/' + slug : '/no/';
+  }
   submit() {
     if (this.state.sending) return;
     const form = document.querySelector('[data-tht-contact]');
     const val = (n) => { const el = form && form.querySelector('[name="' + n + '"]'); return el ? String(el.value || '').trim() : ''; };
+    const lang = ['fr','en','no'].includes(this.state.lang) ? this.state.lang : 'fr';
     const data = {
       name: val('name'), email: val('email'), organisation: val('organisation'), message: val('message'),
-      company_website: val('company_website'), topic: this.state.topic, lang: this.state.lang === 'en' ? 'en' : 'fr'
+      company_website: val('company_website'), topic: this.state.topic, lang: lang
     };
     if (data.name.length < 2 || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(data.email) || !data.message) {
       this.setState({ error: 'invalid' });
@@ -944,7 +1701,13 @@ class Component extends DCLogic {
       .catch(() => this.setState({ sending: false, error: 'server' }));
   }
   renderVals() {
-    const set = (l) => { try { localStorage.setItem('tht-lang', l); } catch (e) {} this.setState({ lang: l }); };
+    const go = (l) => {
+      try { localStorage.setItem('tht-lang', l); } catch (e) {}
+      const next = this.localePath(l);
+      const cur = (typeof location !== 'undefined' ? location.pathname : '/');
+      if (next !== cur && typeof location !== 'undefined') location.assign(next);
+      else this.setState({ lang: l });
+    };
     const base = 'border:1px solid rgba(233,236,242,.25);padding:9px 16px;cursor:pointer;user-select:none';
     const on = 'border:1px solid #5ec9ff;color:#5ec9ff;padding:9px 16px;cursor:pointer;user-select:none';
     const chip = (t) => this.state.topic === t ? on : base;
@@ -959,17 +1722,25 @@ class Component extends DCLogic {
         invalid: 'Please enter your name, a valid email and a message.',
         rate: 'Too many messages sent. Please try again later or email us at ' + mail + '.',
         server: 'Sending failed. Please try again or email us at ' + mail + '.'
+      },
+      no: {
+        invalid: 'Oppgi navn, gyldig e-post og en melding.',
+        rate: 'For mange meldinger sendt. Pr\u00f8v senere eller send e-post til ' + mail + '.',
+        server: 'Sendingen mislyktes. Pr\u00f8v igjen eller send e-post til ' + mail + '.'
       }
     };
     const err = this.state.error;
+    const lang = this.state.lang;
     return {
-      isFr: this.state.lang !== 'en', isEn: this.state.lang === 'en',
-      setFr: () => set('fr'), setEn: () => set('en'),
+      isFr: lang === 'fr', isEn: lang === 'en' || lang === 'no', isNo: lang === 'no',
+      setFr: () => go('fr'), setEn: () => go('en'), setNo: () => go('no'),
       notSent: !this.state.sent, sent: this.state.sent,
       send: () => this.submit(), reset: () => this.setState({ sent: false, error: '' }),
       sendLabelFr: this.state.sending ? 'envoi\u2026' : 'envoyer \u2192',
       sendLabelEn: this.state.sending ? 'sending\u2026' : 'send \u2192',
+      sendLabelNo: this.state.sending ? 'sender \u2026' : 'send \u2192',
       hasError: !!err, errorFr: err ? errors.fr[err] : '', errorEn: err ? errors.en[err] : '',
+      errorNo: err ? errors.no[err] : '',
       chipBooking: chip('booking'), chipAtelier: chip('atelier'), chipEvent: chip('event'), chipAutre: chip('autre'),
       pickBooking: () => this.setState({ topic: 'booking' }), pickAtelier: () => this.setState({ topic: 'atelier' }),
       pickEvent: () => this.setState({ topic: 'event' }), pickAutre: () => this.setState({ topic: 'autre' })
@@ -989,7 +1760,11 @@ _CONTACT_HONEYPOT = (
 def fix_contact_form(template: str) -> str:
     """Make the bundled contact form actually send (idempotent)."""
     if "data-tht-contact" in template:
-        return template
+        if "setNo:" in template and "sent: false" in template and "[REDACTED]" not in template:
+            return template
+        start = template.index("class Component extends DCLogic {")
+        end = template.index("</script>", start)
+        return template[:start] + CONTACT_COMPONENT_SCRIPT.strip() + "\n" + template[end:]
     replacements = [
         # Wrapper the component uses to find the visible form's fields.
         (
@@ -1040,35 +1815,49 @@ def patch_template(template: str, page: str, lang: str) -> str:
     template = fix_pronouns(template)
     if page == "cherche-en-corps.html":
         template = fix_cherche_title_logo(template)
-        template = fix_cherche_videos(template, "fr")
-        template = fix_cherche_videos(template, "en")
+        template = fix_cherche_videos(template, lang)
         template = template.replace("LgsgqCNG7_U", "")
         template = fix_dossier_links(template, page)
+        template = apply_cherche_en_copy(template, lang)
     if page == "contact.html":
         template = fix_dossier_links(template, page)
         template = fix_contact_form(template)
+        template = fix_contact_field_labels(template)
     if page == "fleur.html":
         template = apply_fleur_gallery(template)
     if page == "windows.html":
         template = fix_wp_urls(template)
         template = apply_windows_gallery(template)
+        template = apply_windows_creation_year(template)
+    template = fix_homepage_duration(template)
+    template = fix_logo_home_link(template)
+    template = fix_festival_name(template)
+    template = fix_nav_lang_contrast(template)
     if page == "index.html":
         template = fix_wp_urls(template)
+        template = fix_homepage_agenda(template, lang)
         template = fix_newsletter(template, "fr")
         template = fix_newsletter(template, "en")
+        template = fix_newsletter(template, "no")
         template = template.replace(
             "https://www.youtube.com/watch?v=K9OICzieSfc",
             "https://www.youtube.com/watch?v=TjewwAOC488",
         )
         template = template.replace(
             "▶ Cherche en Corps à San Francisco",
-            "▶ Cherche en Corps — teaser",
+            "▶ Cherche en Corps, teaser",
         )
         template = template.replace(
             "▶ Cherche en Corps in San Francisco",
             "▶ Cherche en Corps — teaser",
         )
-    return template
+    template = upgrade_root_locale_component(template)
+    template = fix_trilingual_nav(template, lang)
+    if lang == "no":
+        template = apply_site_no_copy(template, page)
+    if lang == "fr":
+        template = apply_fr_native_copy(template, protect=(HOMEPAGE_AGENDA_ROWS_OUILI,))
+    return inject_mobile_responsive_css(template)
 
 
 uuid_map_global: dict[str, str] = {}
@@ -1087,13 +1876,8 @@ def patch_bundle(html: str, page: str, lang: str) -> str:
 def write_sitemap() -> None:
     urls = []
     for page in PAGES:
-        slug = page.replace(".html", "")
-        for lang in ("fr", "en"):
-            if slug == "index":
-                path = "/" if lang == "fr" else "/en/"
-            else:
-                path = f"/{slug}" if lang == "fr" else f"/en/{slug}"
-            urls.append(f"  <url><loc>{SITE_URL}{path}</loc></url>")
+        for lang in ("fr", "en", "no"):
+            urls.append(f"  <url><loc>{SITE_URL}{page_path(page, lang)}</loc></url>")
     content = (
         '<?xml version="1.0" encoding="UTF-8"?>\n'
         '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
@@ -1120,7 +1904,7 @@ Site: {SITE_URL}
 
 ## Créations
 
-- [FLEUR]({SITE_URL}/fleur): solo hip-hop de Ouili Nana, 50 minutes.
+- [FLEUR]({SITE_URL}/fleur): solo hip-hop de Ouili Nana, 55 minutes.
 - [Cherche en Corps]({SITE_URL}/cherche-en-corps): duo de Ouili Nana et Raphaël Saint-Laurent, 50 minutes. Teaser: {CHERCHE_TEASER_URL}
 - [WINDOWS]({SITE_URL}/windows): création 2025, chorégraphie Ouili Nana, trio hip-hop.
 
@@ -1148,7 +1932,7 @@ Website: {SITE_URL}
 
 ## Works
 
-- [FLEUR]({SITE_URL}/en/fleur): hip-hop solo by Ouili Nana, 50 minutes.
+- [FLEUR]({SITE_URL}/en/fleur): hip-hop solo by Ouili Nana, 55 minutes.
 - [Cherche en Corps]({SITE_URL}/en/cherche-en-corps): duo by Ouili Nana and Raphaël Saint-Laurent, 50 minutes. Teaser: {CHERCHE_TEASER_URL}
 - [WINDOWS]({SITE_URL}/en/windows): 2025 creation choreographed by Ouili Nana, hip-hop trio.
 
@@ -1162,10 +1946,40 @@ Website: {SITE_URL}
 
 - [Accueil]({SITE_URL}/)
 """
+    no = f"""# THT company (Trois Heures Trente)
+
+> Hip-hop- og samtidsdanskompani basert i Carrières-sous-Poissy, Frankrike og Oslo, Norge.
+
+Contact: {CONTACT_EMAIL}
+Nettsted: {SITE_URL}
+
+## Verk
+
+- [FLEUR]({SITE_URL}/no/fleur): hip-hop-solo av Ouili Nana, 55 minutter.
+- [Cherche en Corps]({SITE_URL}/no/cherche-en-corps): duo av Ouili Nana og Raphaël Saint-Laurent, 50 minutter. Teaser: {CHERCHE_TEASER_URL}
+- [WINDOWS]({SITE_URL}/no/windows): verk fra 2025 koreografert av Ouili Nana, hip-hop-trio.
+
+## Sider
+
+- [Hjem]({SITE_URL}/no/)
+- [Verksteder]({SITE_URL}/no/ateliers)
+- [Kontakt]({SITE_URL}/no/contact)
+
+## English
+
+- [Home]({SITE_URL}/en/)
+
+## Français
+
+- [Accueil]({SITE_URL}/)
+"""
     (OUT / "llms.txt").write_text(fr, encoding="utf-8")
     en_dir = OUT / "en"
+    no_dir = OUT / "no"
     en_dir.mkdir(exist_ok=True)
+    no_dir.mkdir(exist_ok=True)
     (en_dir / "llms.txt").write_text(en, encoding="utf-8")
+    (no_dir / "llms.txt").write_text(no, encoding="utf-8")
 
 
 def main() -> int:
