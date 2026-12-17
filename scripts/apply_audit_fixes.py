@@ -14,6 +14,7 @@ sys.path.insert(0, str(ROOT / "scripts"))
 import build_site as bs  # noqa: E402
 from patch_helpers import (  # noqa: E402
     patch_bundler_preserve_seo,
+    strip_bundler_thumbnail,
     sync_shell_seo,
     upgrade_bundler_responsive_restore,
 )
@@ -86,6 +87,7 @@ def patch_deployed(html: str, page: str, lang: str) -> str:
     html = bs.shrink_externalized_manifest(html, bs.uuid_map_global)
     html = patch_bundler_preserve_seo(html)
     html = upgrade_bundler_responsive_restore(html)
+    html = strip_bundler_thumbnail(html, page)
     lang_attr = bs.html_lang_attr(lang)
     html = re.sub(r"<html(?:\s+lang=\"[a-z]+\")?>", f'<html lang="{lang_attr}">', html, count=1)
     return html

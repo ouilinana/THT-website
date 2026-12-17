@@ -121,6 +121,47 @@ def patch_bundler_preserve_seo(html: str) -> str:
     return html
 
 
+def strip_bundler_thumbnail(html: str, page: str) -> str:
+    """Remove the THT loading splash; keep a dark shell background until the bundle mounts."""
+    bg = "#000" if page == "cherche-en-corps.html" else "#08090c"
+    html = re.sub(
+        r"\n  <div id=\"__bundler_thumbnail\">.*?</div>\n",
+        "\n",
+        html,
+        count=1,
+        flags=re.DOTALL,
+    )
+    html = re.sub(r"\n    #__bundler_thumbnail \{[^}]+\}", "", html, count=1)
+    html = re.sub(r"\n    #__bundler_thumbnail svg \{[^}]+\}", "", html, count=1)
+    html = re.sub(
+        r"body \{ background: #faf9f5; display: flex; align-items: center; justify-content: center; min-height: 100vh; font-family: ([^}]+)\}",
+        rf"html, body {{ background: {bg}; min-height: 100%; margin: 0; padding: 0; }} body {{ font-family: \1; }}",
+        html,
+        count=1,
+    )
+    html = re.sub(
+        r"html, body \{ background: #[0-9a-fA-F]+; min-height: 100%; margin: 0; padding: 0; \} body \{ font-family: ([^}]+)\s*$",
+        rf"html, body {{ background: {bg}; min-height: 100%; margin: 0; padding: 0; }} body {{ font-family: \1; }}",
+        html,
+        count=1,
+        flags=re.MULTILINE,
+    )
+    html = re.sub(
+        r"html, body \{ background: #[0-9a-fA-F]+; min-height: 100%; margin: 0; padding: 0; \} body \{ font-family: ([^;\n}]+);? ?\}?\s*\n",
+        rf"html, body {{ background: {bg}; min-height: 100%; margin: 0; padding: 0; }} body {{ font-family: \1; }}\n",
+        html,
+        count=1,
+    )
+    if f"background: {bg}" not in html.split("#__bundler_placeholder", 1)[0]:
+        html = re.sub(
+            r"(\* \{ margin: 0; padding: 0; box-sizing: border-box; \}\s*)",
+            rf"\1html, body {{ background: {bg}; min-height: 100%; margin: 0; padding: 0; }} body {{ font-family: -apple-system, BlinkMacSystemFont, sans-serif; }}\n    ",
+            html,
+            count=1,
+        )
+    return html.replace("sans-serif; ; }", "sans-serif; }")
+
+
 def sync_shell_seo(html: str, seo_block: str) -> str:
     """Replace shell <head> SEO tags (keep bundler loader styles + noscript)."""
     m_loader = re.search(
