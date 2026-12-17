@@ -59,6 +59,133 @@ CHERCHE_FR_EN: list[tuple[str, str]] = [
     ),
 ]
 
+# Native French polish (FR bundles only; agenda rows protected via apply_fr_native_copy).
+FR_NATIVE_PAIRS: list[tuple[str, str]] = [
+    # index.html
+    (
+        "Trois pièces au répertoire, du solo au trio — pensées pour les grands plateaux comme pour le plein air.",
+        "Trois pièces au répertoire, du solo au trio, pensées pour les grands plateaux comme pour le plein air.",
+    ),
+    (
+        "Initiation tous âges — hip-hop freestyle, bboying, house, popping — et atelier avancé de bboying : style, musicalité, technique.",
+        "Initiation pour tous les âges : hip-hop freestyle, bboying, house, popping ; et atelier avancé de bboying (style, musicalité, technique).",
+    ),
+    (
+        "Battles, spectacles chorégraphiés, photo &amp; vidéo — une équipe éclectique au service de la culture hip-hop.",
+        "Battles, spectacles chorégraphiés, photo et vidéo : une équipe éclectique au service de la culture hip-hop.",
+    ),
+    ("Atelier avancé de bboying —", "Atelier avancé de bboying :"),
+    ("Ateliers d'initiation —", "Ateliers d'initiation :"),
+    ("▶ FLEUR — bande-annonce", "▶ FLEUR, bande-annonce"),
+    ("▶ Cherche en Corps — teaser", "▶ Cherche en Corps, teaser"),
+    ('title="WINDOWS — teaser"', 'title="WINDOWS, teaser"'),
+    # cherche-en-corps.html
+    (
+        "Le titre joue sur « chercher avec le corps » et l'écho d'un « encore » — l'exploration et l'éternel retour. À travers une série de tableaux liés, les danseurs passent de la tension au relâchement, de la connexion à la solitude, de la fragilité à la résilience.",
+        "Le titre joue sur « chercher avec le corps » et l'écho d'un « encore » : l'exploration et l'éternel retour. À travers une série de tableaux liés, les danseurs passent de la tension au relâchement, de la connexion à la solitude, de la fragilité à la résilience.",
+    ),
+    ("adaptable — plateau, festival, plein air", "adaptable : plateau, festival, plein air"),
+    (
+        "Compagnie binationale — un chorégraphe-interprète à Oslo, l'autre à Paris. Une collaboration franco-norvégienne où le hip-hop dialogue avec la danse contemporaine.",
+        "Compagnie binationale : un chorégraphe-interprète à Oslo, l'autre à Paris. Collaboration franco-norvégienne où le hip-hop dialogue avec la danse contemporaine.",
+    ),
+    ("Meilleur tarif — 1 500 € d'économie au total.", "Meilleur tarif : 1 500 € d'économie au total."),
+    (
+        "Tarifs indicatifs pour la version longue. Versions 30 min et 10 min disponibles — nous contacter. Ateliers et rencontres en complément : voir la page",
+        "Tarifs indicatifs pour la version longue. Versions 30 min et 10 min disponibles : contactez-nous. Ateliers et rencontres en complément : voir la page",
+    ),
+    ("Centre de la danse Pierre Doussaint — GPSEO · Eina Dance (RED), Norvège", "Centre de la danse Pierre Doussaint, GPSEO · Eina Dance (RED), Norvège"),
+    ("Palace of Fine Arts — San Francisco", "Palace of Fine Arts, San Francisco"),
+    ("Centre culturel Bruegel — Bruxelles", "Centre culturel Bruegel, Bruxelles"),
+    ("Carrières-sous-Poissy — Yvelines", "Carrières-sous-Poissy, Yvelines"),
+    ("Oslo, Norvège — mars 2022", "Oslo, Norvège, mars 2022"),
+    ("Montpellier — juillet 2023", "Montpellier, juillet 2023"),
+    ("Eina Dance (RED) — Norvège", "Eina Dance (RED), Norvège"),
+    ("Sélection Festival Détours — Bruxelles, 2022", "Sélection Festival Détours, Bruxelles, 2022"),
+    ("Sélection San Francisco International Hip Hop Dance Festival — 2022", "Sélection San Francisco International Hip Hop Dance Festival, 2022"),
+    ('alt="GPSEO — Centre de la danse Pierre Doussaint"', 'alt="GPSEO, Centre de la danse Pierre Doussaint"'),
+    ('title="GPSEO — Centre de la danse Pierre Doussaint"', 'title="GPSEO, Centre de la danse Pierre Doussaint"'),
+    ('alt="Centre de la danse Pierre Doussaint — GPSEO"', 'alt="Centre de la danse Pierre Doussaint, GPSEO"'),
+    ("WINDOWS — sur demande", "WINDOWS, sur demande"),
+    # ateliers.html
+    (
+        "Les activités se combinent pour composer un programme complet — associer un atelier à une rencontre artistique, ou imaginer un week-end entier de représentations et d'échanges. Les réservations multiples ouvrent droit à",
+        "Les activités se combinent pour composer un programme complet : associer un atelier à une rencontre artistique, ou imaginer un week-end entier de représentations et d'échanges. Les réservations multiples ouvrent droit à",
+    ),
+    (
+        "Contenu, durée et progression s'adaptent à votre public, votre lieu et vos objectifs. Dites-nous ce que vous imaginez — nous construisons le format avec vous.",
+        "Contenu, durée et progression s'adaptent à votre public, votre lieu et vos objectifs. Dites-nous ce que vous imaginez : nous construisons le format avec vous.",
+    ),
+    # contact.html
+    (
+        "Programmation d'un spectacle, organisation d'un atelier, battle, projet photo ou vidéo — écrivez-nous, on répond vite.",
+        "Pour programmer un spectacle, organiser un atelier, un battle ou un projet photo ou vidéo, écrivez-nous : nous répondons rapidement.",
+    ),
+    ("Carrières-sous-Poissy — Île-de-France", "Carrières-sous-Poissy, Île-de-France"),
+    (
+        "Votre message est bien parti. On revient vers vous au plus vite — en attendant, les teasers sont sur notre chaîne YouTube.",
+        "Votre message a bien été envoyé. Nous revenons vers vous très vite. En attendant, retrouvez nos teasers sur la chaîne YouTube.",
+    ),
+    # fleur.html (venues / awards)
+    (
+        "Le SAX · Château Éphémère · Café Danses · La Scène du Loing · Le Chaplin — Mantes-la-Jolie · GPSEO via le Centre de la danse Pierre Doussaint",
+        "Le SAX · Château Éphémère · Café Danses · La Scène du Loing · Le Chaplin, Mantes-la-Jolie · GPSEO via le Centre de la danse Pierre Doussaint",
+    ),
+    ("Theater Without Funds — meilleure création chorégraphique", "Theater Without Funds, meilleure création chorégraphique"),
+    ("Concours national de la danse étudiante — mention spéciale", "Concours national de la danse étudiante, mention spéciale"),
+    ("Château Éphémère — Carrières-sous-Poissy", "Château Éphémère, Carrières-sous-Poissy"),
+    ("Café Danses Bobby Sands — Savigny-le-Temple", "Café Danses Bobby Sands, Savigny-le-Temple"),
+    ("La Scène du Loing — Nemours", "La Scène du Loing, Nemours"),
+    ("Le Chaplin — Mantes-la-Jolie", "Le Chaplin, Mantes-la-Jolie"),
+    ("CDLD Pierre Doussaint — Les Mureaux", "CDLD Pierre Doussaint, Les Mureaux"),
+    ("Institut Français du Togo — Lomé", "Institut Français du Togo, Lomé"),
+    ("Bibliothèque d'Alexandrie — Égypte", "Bibliothèque d'Alexandrie, Égypte"),
+    ("Festival Groov On — Mantes-la-Jolie", "Festival Groov On, Mantes-la-Jolie"),
+    ("1re place Campeonato navarro de Hip-Hop (Tudela — 2018)", "1re place Campeonato navarro de Hip-Hop (Tudela, 2018)"),
+    ("3e place battle WIBA (Manchester — 2019)", "3e place battle WIBA (Manchester, 2019)"),
+    ("Finaliste Legits Blast 7 To Drink (Prague — 2020)", "Finaliste Legits Blast 7 To Drink (Prague, 2020)"),
+    ("Finaliste 7 to Smoke Nordic Breakleague (Copenhague — 2021)", "Finaliste 7 to Smoke Nordic Breakleague (Copenhague, 2021)"),
+    ("Top 8 Floor is Flava International (Bruxelles — 2020)", "Top 8 Floor is Flava International (Bruxelles, 2020)"),
+    ("Top 8 battle Doyobe International (Salzbourg — 2015)", "Top 8 battle Doyobe International (Salzbourg, 2015)"),
+    ("Top 8 World Breaking Classics (Eindhoven — 2025)", "Top 8 World Breaking Classics (Eindhoven, 2025)"),
+    ("Top 8 Crew Legend World Final (Évry — 2025)", "Top 8 Crew Legend World Final (Évry, 2025)"),
+    ("Top 4 UK Bboy Championship (Manchester — 2026)", "Top 4 UK Bboy Championship (Manchester, 2026)"),
+    (
+        "reste éphémère et fragile — face à la négligence, ou face à son écosystème.",
+        "reste éphémère et fragile, face à la négligence ou face à son écosystème.",
+    ),
+    ('title="FLEUR — extrait"', 'title="FLEUR, extrait"'),
+    ('title="FLEUR — bande-annonce"', 'title="FLEUR, bande-annonce"'),
+    ('alt="FLEUR — affiche"', 'alt="FLEUR, affiche"'),
+    ("JAY — LeDockerNoir", "JAY, LeDockerNoir"),
+    ("Le SAX — Achères", "Le SAX, Achères"),
+    ("La Place — Paris", "La Place, Paris"),
+    ("MPAA Broussais — Paris", "MPAA Broussais, Paris"),
+    ('alt="FLEUR — Ouili Nana"', 'alt="FLEUR, Ouili Nana"'),
+    ('alt="FLEUR — LeDockerNoir"', 'alt="FLEUR, LeDockerNoir"'),
+    ('alt="WINDOWS — noir plateau"', 'alt="WINDOWS, noir de scène"'),
+    # windows.html
+    (
+        "Centre de la danse Pierre Doussaint — GPSEO · Château Éphémère, Carrières-sous-Poissy",
+        "Centre de la danse Pierre Doussaint, GPSEO · Château Éphémère, Carrières-sous-Poissy",
+    ),
+    (
+        "La lumière est ce qui se montre. Les leds que les danseurs portent dessinent des fenêtres : elles désignent ce qui est visible, ce que l'on choisit de rendre visible — pas nécessairement ce qui existe.",
+        "La lumière est ce qui se montre. Les leds que les danseurs portent dessinent des fenêtres : elles désignent ce qui est visible, ce que l'on choisit de rendre visible, pas nécessairement ce qui existe.",
+    ),
+    ("Ouverture du festival GROOV'On — Les Mureaux, 2024", "Ouverture du festival GROOV'On, Les Mureaux, 2024"),
+    ("Sélection concours national Les Synodales — Sens, 2025", "Sélection concours national Les Synodales, Sens, 2025"),
+    ("Sélection concours chorégraphique Next Urban Legend — Sevran, 2025", "Sélection concours chorégraphique Next Urban Legend, Sevran, 2025"),
+    (
+        "La création lumière est intégrée à la chorégraphie à l'aide de leds lumineuses. Le spectacle se joue sous un noir plateau du début à la fin, les danseurs portant les projecteurs directement sur eux.",
+        "La création lumière est intégrée à la chorégraphie à l'aide de leds. Le spectacle se joue en noir de scène, du début à la fin, les danseurs portant les projecteurs sur eux.",
+    ),
+    (
+        "La musique électronique de Ouili Nana donne une atmosphère à la fois rétro et futuriste, pour rendre un aspect intemporel à l'esthétique.",
+        "La musique électronique de Ouili Nana donne une atmosphère à la fois rétro et futuriste et confère à l'esthétique un caractère intemporel.",
+    ),
+]
+
 # Homepage EN block and shared EN UI (applied when lang is nb after EN block is selected).
 SITE_EN_NO: list[tuple[str, str]] = [
     ("COMPAGNIE THT", "THT company"),
@@ -305,4 +432,19 @@ UNCERTAIN_STRINGS.extend(
 def apply_pairs(template: str, pairs: list[tuple[str, str]]) -> str:
     for src, dst in sorted(pairs, key=lambda x: -len(x[0])):
         template = template.replace(src, dst)
+    return template
+
+
+def apply_fr_native_copy(template: str, *, protect: tuple[str, ...] = ()) -> str:
+    """Replace awkward FR copy; skip protected fragments (e.g. Ouili homepage agenda)."""
+    tokens: list[tuple[str, str]] = []
+    for i, fragment in enumerate(protect):
+        if not fragment or fragment not in template:
+            continue
+        token = f"__THT_FR_PROTECT_{i}__"
+        template = template.replace(fragment, token, 1)
+        tokens.append((token, fragment))
+    template = apply_pairs(template, FR_NATIVE_PAIRS)
+    for token, fragment in tokens:
+        template = template.replace(token, fragment)
     return template

@@ -12,7 +12,7 @@ sys.path.insert(0, str(ROOT / "scripts"))
 import build_site as bs  # noqa: E402
 
 CASES = [
-    ("fr", ROOT / "cherche-en-corps.html", "Contactez-nous", "/contact", "captation entière"),
+    ("fr", ROOT / "cherche-en-corps.html", "Contactez-nous", "/contact", "captation intégrale"),
     ("en", ROOT / "en" / "cherche-en-corps.html", "Contact us", "/en/contact", "full recording"),
     ("no", ROOT / "no" / "cherche-en-corps.html", "Kontakt oss", "/no/contact", "hele opptaket"),
 ]

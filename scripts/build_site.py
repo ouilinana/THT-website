@@ -14,7 +14,13 @@ ROOT = Path(__file__).resolve().parents[1]
 SCRIPTS = Path(__file__).resolve().parent
 if str(SCRIPTS) not in sys.path:
     sys.path.insert(0, str(SCRIPTS))
-from i18n_copy import CHERCHE_EN_NO, CHERCHE_FR_EN, SITE_EN_NO, apply_pairs  # noqa: E402
+from i18n_copy import (  # noqa: E402
+    CHERCHE_EN_NO,
+    CHERCHE_FR_EN,
+    SITE_EN_NO,
+    apply_fr_native_copy,
+    apply_pairs,
+)
 
 LEGACY = ROOT / "legacy" / "bundles"
 OUT = ROOT
@@ -187,7 +193,7 @@ PAGE_META: dict[str, dict[str, str]] = {
     "ateliers.html": {
         "fr": {
             "title": "Ateliers | Compagnie THT",
-            "description": "Ateliers de transmission: hip-hop, freestyle et création avec la compagnie THT.",
+            "description": "Ateliers de transmission : hip-hop, freestyle et création avec la compagnie THT.",
         },
         "en": {
             "title": "Workshops | THT Company",
@@ -388,7 +394,7 @@ def ld_json_graph(page: str, lang: str) -> list[dict]:
             {
                 "@type": "VideoObject",
                 "@id": f"{canonical}#teaser",
-                "name": "Cherche en Corps — teaser" if lang == "fr" else "Cherche en Corps — teaser",
+                "name": "Cherche en Corps, teaser" if lang == "fr" else "Cherche en Corps — teaser",
                 "url": CHERCHE_TEASER_URL,
                 "embedUrl": CHERCHE_TEASER_EMBED,
                 "publisher": {"@id": org_id},
@@ -771,7 +777,7 @@ CHERCHE_VIDEO_COPY: dict[str, dict[str, str]] = {
         "title": "Vidéos",
         "contact_href": "/contact",
         "contact_link": "Contactez-nous",
-        "contact_rest": " pour consulter la captation entière.",
+        "contact_rest": " pour visionner la captation intégrale.",
         "channel": "▶ plus de vidéos sur la chaîne ↗",
     },
     "en": {
@@ -814,12 +820,13 @@ def _cherche_contact_line(lang: str, *, ouili: bool) -> str:
 def _cherche_videos_block_legacy(lang: str) -> str:
     copy = CHERCHE_VIDEO_COPY.get(lang, CHERCHE_VIDEO_COPY["en"])
     contact = _cherche_contact_line(lang, ouili=False)
+    teaser_title = "Cherche en Corps, teaser" if lang == "fr" else "Cherche en Corps — teaser"
     return (
         f'<div style="font:400 40px \'Bebas Neue\',sans-serif;letter-spacing:.04em">{copy["title"]}</div>'
         '<div style="display:flex;flex-direction:column;gap:20px">'
         '<div><div style="font:400 11px \'IBM Plex Mono\',monospace;color:#5ec9ff;margin-bottom:8px;letter-spacing:.08em">TEASER</div>'
         '<div style="aspect-ratio:16/9;background:#000;border:1px solid rgba(233,236,242,.12)">'
-        f'<iframe src="{CHERCHE_TEASER_EMBED}" title="Cherche en Corps — teaser" '
+        f'<iframe src="{CHERCHE_TEASER_EMBED}" title="{teaser_title}" '
         'style="width:100%;height:100%;border:0" '
         'allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" '
         'allowfullscreen></iframe></div>'
@@ -891,6 +898,8 @@ def fix_cherche_videos(html: str, lang: str) -> str:
             count=1,
             flags=re.DOTALL,
         )
+    if lang == "fr" and "TjewwAOC488" in html:
+        html = html.replace('title="Teaser"', 'title="Cherche en Corps, teaser"', 1)
     return html
 
 
@@ -1829,7 +1838,7 @@ def patch_template(template: str, page: str, lang: str) -> str:
         )
         template = template.replace(
             "▶ Cherche en Corps à San Francisco",
-            "▶ Cherche en Corps — teaser",
+            "▶ Cherche en Corps, teaser",
         )
         template = template.replace(
             "▶ Cherche en Corps in San Francisco",
@@ -1839,6 +1848,8 @@ def patch_template(template: str, page: str, lang: str) -> str:
     template = fix_trilingual_nav(template, lang)
     if lang == "no":
         template = apply_site_no_copy(template, page)
+    if lang == "fr":
+        template = apply_fr_native_copy(template, protect=(HOMEPAGE_AGENDA_ROWS_OUILI,))
     return inject_mobile_responsive_css(template)
 
 
