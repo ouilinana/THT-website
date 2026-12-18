@@ -17,7 +17,7 @@ def _guardrails_static_site():
     if server_reachable(LOCAL):
         yield
         return
-    if os.environ.get("CI") != "true" and os.environ.get("GUARDRAILS_START_CADDY") != "1":
+    if os.environ.get("GUARDRAILS_SKIP_CADDY") == "1":
         yield
         return
     os.environ.setdefault("CI_SITE_ROOT", str(Path(__file__).resolve().parents[1]))

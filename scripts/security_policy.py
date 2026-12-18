@@ -30,11 +30,11 @@ CONTENT_SECURITY_POLICY = (
 
 # Allow embedded YouTube players; keep other sensors off by default.
 PERMISSIONS_POLICY = (
-    "accelerometer=(self https://www.youtube.com https://www.youtube-nocookie.com), "
+    'accelerometer=(self "https://www.youtube.com" "https://www.youtube-nocookie.com"), '
     "camera=(), geolocation=(), "
-    "gyroscope=(self https://www.youtube.com https://www.youtube-nocookie.com), "
+    'gyroscope=(self "https://www.youtube.com" "https://www.youtube-nocookie.com"), '
     "magnetometer=(), microphone=(), payment=(), usb=(), "
-    "picture-in-picture=(self https://www.youtube.com https://www.youtube-nocookie.com)"
+    'picture-in-picture=(self "https://www.youtube.com" "https://www.youtube-nocookie.com")'
 )
 
 STANDARD_SECURITY_HEADERS: dict[str, str] = {
