@@ -47,9 +47,18 @@
 }
 
 [data-screen-label] [style*="font:400 13px"],
-[data-screen-label] [style*="font:400 12px"] {
+[data-screen-label] [style*="font: 400 13px"],
+[data-screen-label] [style*="font:400 12px"],
+[data-screen-label] [style*="font: 400 12px"] {
   font-size: 15px !important;
   line-height: 1.55 !important;
+}
+
+@media (max-width: 1099px) {
+  [data-screen-label] p {
+    font-size: 15px !important;
+    line-height: 1.55 !important;
+  }
 }
 
 @media (max-width: 1099px) {

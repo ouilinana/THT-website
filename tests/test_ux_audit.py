@@ -179,10 +179,10 @@ def test_mobile_header_nav_hidden_until_drawer():
     with sync_playwright() as p:
         browser = p.chromium.launch()
         page = browser.new_page(viewport={"width": 390, "height": 844})
+        from guardrails.server import wait_for_page_ready
+
         for path in pages:
-            page.goto(LOCAL + path, wait_until="load", timeout=120_000)
-            page.wait_for_selector("[data-screen-label]", timeout=90_000)
-            page.wait_for_selector(".tht-menu-btn", timeout=30_000)
+            wait_for_page_ready(page, path, need_menu=True)
             visible = page.evaluate(
                 """() => {
                   const header = document.querySelector(
@@ -270,10 +270,10 @@ def test_fleur_hero_metadata_mobile_gutter():
     with sync_playwright() as p:
         browser = p.chromium.launch()
         page = browser.new_page(viewport={"width": MOBILE_W, "height": 844})
+        from guardrails.server import wait_for_page_ready
+
         for path in paths:
-            page.goto(LOCAL + path, wait_until="load", timeout=120_000)
-            page.wait_for_selector("[data-screen-label]", timeout=90_000)
-            page.wait_for_selector(".tht-menu-btn", timeout=30_000)
+            wait_for_page_ready(page, path, need_menu=True)
             inset = page.evaluate(
                 """() => {
                   function contentLeft(el) {
@@ -315,10 +315,10 @@ def test_mobile_text_gutters_all_eighteen_pages():
     with sync_playwright() as p:
         browser = p.chromium.launch()
         page = browser.new_page(viewport={"width": MOBILE_W, "height": 844})
+        from guardrails.server import wait_for_page_ready
+
         for path in ALL_EIGHTEEN_MOBILE_PATHS:
-            page.goto(LOCAL + path, wait_until="load", timeout=120_000)
-            page.wait_for_selector("[data-screen-label]", timeout=90_000)
-            page.wait_for_timeout(800)
+            wait_for_page_ready(page, path, need_menu=False)
             result = page.evaluate(MOBILE_TEXT_GUTTER_AUDIT_JS)
             for row in result.get("allowed", []):
                 exceptions_logged.append(
