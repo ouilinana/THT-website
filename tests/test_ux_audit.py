@@ -1,0 +1,172 @@
+"""Regression tests for live-site UX audit fixes (container, nav, mobile header, gallery)."""
+from __future__ import annotations
+
+import os
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "scripts"))
+
+import build_site as bs  # noqa: E402
+
+MAIN_PAGES = [
+    "index.html",
+    "cherche-en-corps.html",
+    "fleur.html",
+    "windows.html",
+    "ateliers.html",
+    "contact.html",
+]
+
+LOCALES: list[tuple[str, Path | None]] = [
+    ("fr", None),
+    ("en", ROOT / "en"),
+    ("no", ROOT / "no"),
+]
+
+MOBILE_W = 390
+LOCAL = os.environ.get("THT_TEST_BASE_URL", "http://127.0.0.1:8080")
+
+
+def _page_path(page: str, lang: str) -> Path:
+    if lang == "fr":
+        return ROOT / page
+    assert LOCALES[1][1] is not None
+    base = ROOT / "en" if lang == "en" else ROOT / "no"
+    return base / page
+
+
+def test_site_ux_assets_in_every_bundle_template():
+    for page in MAIN_PAGES:
+        for lang, _ in LOCALES:
+            html = _page_path(page, lang).read_text(encoding="utf-8")
+            _, template = bs.parse_bundle(html)
+            assert bs.SITE_UX_CSS_HREF in template, f"{page} {lang}: missing site-ux.css"
+            assert bs.SITE_UX_JS_SRC in template, f"{page} {lang}: missing mobile nav script"
+
+
+def test_fr_cherche_nav_has_no_en_prefixed_links():
+    _, template = bs.parse_bundle((ROOT / "cherche-en-corps.html").read_text(encoding="utf-8"))
+    bad = re.findall(r'href="/en/[^"]*"', template)
+    assert not bad, f"FR cherche still has EN links: {bad[:8]}"
+
+
+def test_hardcoded_en_links_rewritten_for_no_cherche():
+    _, template = bs.parse_bundle((ROOT / "no" / "cherche-en-corps.html").read_text(encoding="utf-8"))
+    assert 'href="/no/contact"' in template or 'href="/no/ateliers"' in template
+    assert not re.search(r'href="/en/contact"', template)
+
+
+def test_responsive_css_caps_desktop_and_excludes_fleur_car():
+    css = bs.mobile_responsive_css()
+    assert "position: sticky" in css and "max-height: 72px" in css
+    assert ":not(.fleur-car)" in css
+    assert "justify-content:space-between" in css and "position:sticky" in css
+
+
+def test_site_ux_css_declares_1400_cap():
+    css = (ROOT / "assets" / "css" / "site-ux.css").read_text(encoding="utf-8")
+    assert "max-width: 1400px" in css
+    assert "72ch" in css
+    assert ".fleur-car" in css
+
+
+def test_patch_template_fr_cherche_nav():
+    _, raw = bs.parse_bundle((ROOT / "cherche-en-corps.html").read_text(encoding="utf-8"))
+    patched = bs.patch_template(raw, "cherche-en-corps.html", "fr")
+    assert '/en/contact' not in patched
+    assert 'href="/contact"' in patched
+    assert 'href="/ateliers"' in patched
+
+
+def _server_reachable() -> bool:
+    try:
+        subprocess.run(
+            ["curl", "-sf", "-o", "/dev/null", f"{LOCAL}/"],
+            timeout=5,
+            check=True,
+        )
+        return True
+    except (subprocess.CalledProcessError, subprocess.TimeoutExpired, FileNotFoundError):
+        return False
+
+
+@pytest.mark.skipif(not _server_reachable(), reason="local Caddy on :8080 required")
+def test_desktop_root_max_width_1400_centered():
+    pytest.importorskip("playwright.sync_api")
+    from playwright.sync_api import sync_playwright
+
+    paths = ["/", "/cherche-en-corps", "/windows", "/fleur", "/ateliers", "/contact"]
+    with sync_playwright() as p:
+        browser = p.chromium.launch()
+        page = browser.new_page(viewport={"width": 1920, "height": 1080})
+        for path in paths:
+            page.goto(LOCAL + path, wait_until="load", timeout=120_000)
+            page.wait_for_selector("[data-screen-label]", timeout=90_000)
+            metrics = page.evaluate(
+                """() => {
+                  const el = document.querySelector('[data-screen-label]');
+                  const r = el.getBoundingClientRect();
+                  const cs = getComputedStyle(el);
+                  return {
+                    width: r.width,
+                    left: r.left,
+                    maxWidth: cs.maxWidth,
+                  };
+                }"""
+            )
+            assert metrics["maxWidth"] == "1400px", f"{path}: maxWidth={metrics['maxWidth']}"
+            assert 750 <= metrics["width"] <= 1405, f"{path}: width={metrics['width']}"
+            assert 200 <= metrics["left"] <= 400, f"{path}: not centred left={metrics['left']}"
+        browser.close()
+
+
+@pytest.mark.skipif(not _server_reachable(), reason="local Caddy on :8080 required")
+def test_mobile_header_height_compact():
+    pytest.importorskip("playwright.sync_api")
+    from playwright.sync_api import sync_playwright
+
+    with sync_playwright() as p:
+        browser = p.chromium.launch()
+        page = browser.new_page(viewport={"width": MOBILE_W, "height": 844})
+        for path in ("/", "/fleur", "/cherche-en-corps"):
+            page.goto(LOCAL + path, wait_until="load", timeout=120_000)
+            page.wait_for_selector("[data-screen-label]", timeout=90_000)
+            page.wait_for_timeout(500)
+            h = page.evaluate(
+                """() => {
+                  const root = document.querySelector('[data-screen-label]');
+                  const header = root.querySelector('div[style*="position:sticky"], div[style*="position: sticky"]');
+                  return header ? header.getBoundingClientRect().height : 9999;
+                }"""
+            )
+            assert h <= 88, f"{path}: sticky header height {h}px (expected <=88)"
+        browser.close()
+
+
+@pytest.mark.skipif(not _server_reachable(), reason="local Caddy on :8080 required")
+def test_fleur_car_horizontal_on_mobile():
+    pytest.importorskip("playwright.sync_api")
+    from playwright.sync_api import sync_playwright
+
+    with sync_playwright() as p:
+        browser = p.chromium.launch()
+        page = browser.new_page(viewport={"width": MOBILE_W, "height": 844})
+        page.goto(f"{LOCAL}/fleur", wait_until="load", timeout=120_000)
+        page.wait_for_selector(".fleur-car", timeout=90_000)
+        layout = page.evaluate(
+            """() => {
+              const car = document.querySelector('.fleur-car');
+              const cs = getComputedStyle(car);
+              const r = car.getBoundingClientRect();
+              return { flexDirection: cs.flexDirection, height: r.height };
+            }"""
+        )
+        assert layout["flexDirection"] == "row"
+        assert layout["height"] < 500, f"fleur-car too tall: {layout['height']}"
+        browser.close()

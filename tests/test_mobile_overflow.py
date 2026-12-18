@@ -42,6 +42,7 @@ _BBOX_OVERFLOW_JS = """() => {
   const hits = [];
   const walk = (el) => {
     if (!el || el.tagName === 'SCRIPT' || el.tagName === 'STYLE') return;
+    if (el.parentElement && el.parentElement.classList && el.parentElement.classList.contains('fleur-car')) return;
     const cs = getComputedStyle(el);
     if (cs.display === 'none' || cs.visibility === 'hidden' || Number(cs.opacity) === 0) return;
     const r = el.getBoundingClientRect();
@@ -56,7 +57,10 @@ _BBOX_OVERFLOW_JS = """() => {
         style: (el.getAttribute('style') || '').slice(0, 80),
       });
     }
-    for (const c of el.children) walk(c);
+    for (const c of el.children) {
+      if (el.classList && el.classList.contains('fleur-car')) continue;
+      walk(c);
+    }
   };
   walk(root);
   hits.sort((a, b) => b.right - a.right);

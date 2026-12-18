@@ -1,0 +1,184 @@
+/* Global UX fixes: desktop cap, contrast, mobile nav chrome. Complements #tht-responsive. */
+
+@media (min-width: 1100px) {
+  [data-screen-label] {
+    max-width: 1400px !important;
+    margin-left: auto !important;
+    margin-right: auto !important;
+    box-sizing: border-box;
+  }
+}
+
+/* Comfortable measure for long bios (Cherche en corps and similar prose blocks). */
+@media (min-width: 1100px) {
+  [data-screen-label] div[style*="line-height: 1.7"],
+  [data-screen-label] div[style*="line-height:1.7"],
+  [data-screen-label] div[style*="line-height: 1.65"],
+  [data-screen-label] div[style*="line-height:1.65"] {
+    max-width: 72ch;
+  }
+}
+
+/* WCAG AA on dark backgrounds */
+[data-screen-label] [style*="color:#1f2b45"],
+[data-screen-label] [style*="color: #1f2b45"] {
+  color: #a8b4c8 !important;
+}
+[data-screen-label] [style*="color:#8e1b22"],
+[data-screen-label] [style*="color: #8e1b22"] {
+  color: #e85c66 !important;
+}
+[data-screen-label] a[style*="color:rgba(233,236,242,.4)"],
+[data-screen-label] span[style*="color:rgba(233,236,242,.4)"],
+[data-screen-label] [style*="color:rgba(233,236,242,.4)"] a {
+  color: #9aa3b0 !important;
+}
+[data-screen-label] [style*="color:rgba(233,236,242,.6)"] {
+  color: #b8bec8 !important;
+}
+
+/* Body copy legibility (gentle bump from 12–13px bundles). */
+[data-screen-label] [style*="font:400 13px"],
+[data-screen-label] [style*="font:400 12px"] {
+  font-size: 15px !important;
+  line-height: 1.55 !important;
+}
+
+/* Partner / footer logos on small screens */
+@media (max-width: 1099px) {
+  [data-screen-label] img[src*="/assets/images/logos/logo-gpseo"],
+  [data-screen-label] img[src*="/assets/images/logos/logo-chateau"],
+  [data-screen-label] img[src*="/assets/images/logos/logo-le-sax"],
+  [data-screen-label] img[src*="/assets/images/logos/logo-cafe"],
+  [data-screen-label] img[src*="/assets/images/logos/logo-scene"],
+  [data-screen-label] img[src*="/assets/images/logos/logo-le-chaplin"] {
+    max-height: 52px !important;
+    width: auto !important;
+    max-width: min(38vw, 150px) !important;
+    object-fit: contain !important;
+  }
+}
+
+/* Fleur gallery: horizontal scroll on narrow viewports */
+@media (max-width: 1099px) {
+  .fleur-car {
+    display: flex !important;
+    flex-direction: row !important;
+    flex-wrap: nowrap !important;
+    overflow-x: auto !important;
+    -webkit-overflow-scrolling: touch;
+    scroll-snap-type: x mandatory;
+    max-height: none !important;
+    width: 100% !important;
+  }
+  .fleur-car img {
+    flex: 0 0 min(78vw, 320px) !important;
+    width: min(78vw, 320px) !important;
+    min-width: min(78vw, 320px) !important;
+    max-width: none !important;
+    height: auto !important;
+    aspect-ratio: 4 / 3;
+    object-fit: cover;
+    scroll-snap-align: start;
+  }
+}
+
+/* Tap targets (mobile / coarse pointers) */
+@media (max-width: 1099px), (pointer: coarse) {
+  [data-screen-label] div[style*="position:sticky"] a,
+  [data-screen-label] div[style*="position: sticky"] a,
+  [data-screen-label] footer a,
+  [data-screen-label] [style*="color:rgba(233,236,242,.4)"] span[style*="cursor:pointer"],
+  [data-screen-label] span[sc-camel-on-click] {
+    padding: 10px 6px;
+    margin: -6px;
+    min-height: 36px;
+    display: inline-flex;
+    align-items: center;
+  }
+}
+
+/* Compact sticky header + drawer (mobile / tablet) */
+@media (max-width: 1099px) {
+  [data-screen-label] > div[style*="position:sticky"]:first-of-type,
+  [data-screen-label] > div[style*="position: sticky"]:first-of-type,
+  [data-screen-label] div[style*="position:sticky"][style*="z-index:50"],
+  [data-screen-label] div[style*="position: sticky"][style*="z-index:50"] {
+    flex-direction: row !important;
+    flex-wrap: nowrap !important;
+    justify-content: space-between !important;
+    align-items: center !important;
+    padding: 10px 16px !important;
+    min-height: 56px !important;
+    max-height: 72px !important;
+    overflow: visible !important;
+  }
+
+  .tht-nav-collapsed {
+    display: none !important;
+  }
+
+  .tht-menu-btn {
+    flex: 0 0 auto;
+    display: inline-flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 5px;
+    width: 44px;
+    height: 44px;
+    padding: 10px;
+    margin: 0;
+    border: 1px solid rgba(233, 236, 242, 0.22);
+    border-radius: 2px;
+    background: transparent;
+    cursor: pointer;
+    color: #e9ecf2;
+  }
+  .tht-menu-btn span {
+    display: block;
+    height: 2px;
+    width: 100%;
+    background: currentColor;
+    border-radius: 1px;
+  }
+  .tht-menu-btn.tht-menu-open span:nth-child(1) {
+    transform: translateY(7px) rotate(45deg);
+  }
+  .tht-menu-btn.tht-menu-open span:nth-child(2) {
+    opacity: 0;
+  }
+  .tht-menu-btn.tht-menu-open span:nth-child(3) {
+    transform: translateY(-7px) rotate(-45deg);
+  }
+
+  .tht-nav-drawer:not([hidden]) {
+    display: block;
+    position: fixed;
+    top: 72px;
+    left: 0;
+    right: 0;
+    max-height: calc(100vh - 72px);
+    overflow-y: auto;
+    z-index: 49;
+    background: rgba(8, 9, 12, 0.98);
+    border-bottom: 1px solid rgba(233, 236, 242, 0.12);
+    padding: 16px 20px 24px;
+    font: 400 13px "IBM Plex Mono", monospace;
+  }
+  .tht-nav-drawer a {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 4px;
+    color: #e9ecf2 !important;
+    text-decoration: none;
+    border-bottom: 1px solid rgba(233, 236, 242, 0.08);
+  }
+  .tht-nav-drawer a img {
+    max-height: 28px !important;
+    width: auto !important;
+  }
+  body.tht-nav-open {
+    overflow: hidden;
+  }
+}
