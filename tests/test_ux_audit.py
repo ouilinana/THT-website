@@ -255,3 +255,46 @@ def test_fleur_car_horizontal_on_mobile():
         assert layout["flexDirection"] == "row"
         assert layout["height"] < 500, f"fleur-car too tall: {layout['height']}"
         browser.close()
+
+
+@pytest.mark.skipif(not _server_reachable(), reason="local Caddy on :8080 required")
+def test_fleur_hero_metadata_mobile_gutter():
+    pytest.importorskip("playwright.sync_api")
+    from playwright.sync_api import sync_playwright
+
+    paths = ["/fleur", "/en/fleur", "/no/fleur"]
+    with sync_playwright() as p:
+        browser = p.chromium.launch()
+        page = browser.new_page(viewport={"width": MOBILE_W, "height": 844})
+        for path in paths:
+            page.goto(LOCAL + path, wait_until="load", timeout=120_000)
+            page.wait_for_selector("[data-screen-label]", timeout=90_000)
+            page.wait_for_selector(".tht-menu-btn", timeout=30_000)
+            inset = page.evaluate(
+                """() => {
+                  function contentLeft(el) {
+                    if (!el) return null;
+                    const range = document.createRange();
+                    range.selectNodeContents(el);
+                    return range.getBoundingClientRect().left;
+                  }
+                  const root = document.querySelector('[data-screen-label]');
+                  const hero = root.querySelector('div[style*="aspect-ratio"][style*="overflow"]');
+                  if (!hero) return { err: 'no hero' };
+                  const meta = [...hero.children].find(
+                    (el) => el.tagName === 'DIV' && (el.textContent || '').includes('·')
+                  );
+                  const h1 = hero.querySelector('h1');
+                  const metaPad = meta ? parseFloat(getComputedStyle(meta).paddingLeft) : 0;
+                  return {
+                    metaTextL: contentLeft(meta),
+                    h1TextL: contentLeft(h1),
+                    metaPad,
+                  };
+                }"""
+            )
+            assert inset.get("metaTextL") is not None, f"{path}: missing metadata block"
+            assert inset["metaTextL"] >= 14, f"{path}: metadata text flush left={inset['metaTextL']}"
+            assert inset.get("h1TextL") is not None and inset["h1TextL"] >= 14, f"{path}: title flush {inset}"
+            assert inset.get("metaPad", 0) >= 14, f"{path}: metadata padding {inset['metaPad']}"
+        browser.close()
