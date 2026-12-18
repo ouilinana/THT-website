@@ -121,6 +121,59 @@ def patch_bundler_preserve_seo(html: str) -> str:
     return html
 
 
+def patch_bundler_dynamic_scripts(html: str) -> str:
+    """Defer on parser-inserted scripts is ignored when re-created after DOMContentLoaded."""
+    old = (
+        "    const dead = Array.from(document.scripts);\n"
+        "    for (const old of dead) {\n"
+        "      const s = document.createElement('script');\n"
+        "      for (const a of old.attributes) s.setAttribute(a.name, a.value);\n"
+        "      s.textContent = old.textContent;"
+    )
+    new = (
+        "    const dead = Array.from(document.scripts);\n"
+        "    for (const old of dead) {\n"
+        "      const s = document.createElement('script');\n"
+        "      for (const a of old.attributes) {\n"
+        "        if (a.name === 'defer') continue;\n"
+        "        s.setAttribute(a.name, a.value);\n"
+        "      }\n"
+        "      s.textContent = old.textContent;"
+    )
+    if old in html and new not in html:
+        html = html.replace(old, new, 1)
+    ensure_fn = """
+    async function ensureThtMobileNav() {
+      if (document.querySelector('.tht-menu-btn')) return;
+      if (!window.matchMedia('(max-width: 1099px)').matches) return;
+      var marker = document.querySelector('script[src*="tht-mobile-nav"]');
+      var src = marker && marker.getAttribute('src');
+      if (!src) src = '/assets/js/tht-mobile-nav.js?v=6';
+      if (src.indexOf('http') !== 0 && src.indexOf('blob:') !== 0) {
+        src = new URL(src, location.href).href;
+      }
+      await new Promise(function (resolve) {
+        var s = document.createElement('script');
+        s.src = src.split('?')[0] + '?bundler=' + Date.now();
+        s.onload = s.onerror = resolve;
+        document.body.appendChild(s);
+      });
+    }
+"""
+    if "ensureThtMobileNav" not in html:
+        dead_needle = "    const dead = Array.from(document.scripts);"
+        if dead_needle in html:
+            html = html.replace(dead_needle, ensure_fn + dead_needle, 1)
+        tail = "    restoreThtShellSeo();\n  } catch (err) {"
+        if tail in html:
+            html = html.replace(
+                tail,
+                "    restoreThtShellSeo();\n    await ensureThtMobileNav();\n  } catch (err) {",
+                1,
+            )
+    return html
+
+
 def strip_bundler_thumbnail(html: str, page: str) -> str:
     """Remove the THT loading splash; keep a dark shell background until the bundle mounts."""
     bg = "#000" if page == "cherche-en-corps.html" else "#08090c"

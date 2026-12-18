@@ -56,26 +56,7 @@ def wait_for_page_ready(
     if not need_menu:
         page.wait_for_timeout(600)
         return
-    try:
-        page.wait_for_function(
-            "() => !!document.querySelector('.tht-menu-btn')",
-            timeout=20_000,
-        )
-    except Exception:
-        page.evaluate(
-            """() => {
-              const base = document.querySelector('script[src*="tht-mobile-nav"]');
-              const src = base
-                ? base.getAttribute('src').split('?')[0] + '?retry=' + Date.now()
-                : '/assets/js/tht-mobile-nav.js?v=5&retry=';
-              if (!document.querySelector('.tht-menu-btn')) {
-                const s = document.createElement('script');
-                s.src = src;
-                document.body.appendChild(s);
-              }
-            }"""
-        )
-        page.wait_for_function(
-            "() => !!document.querySelector('.tht-menu-btn')",
-            timeout=45_000,
-        )
+    page.wait_for_function(
+        "() => !!document.querySelector('.tht-menu-btn')",
+        timeout=timeout_ms,
+    )

@@ -704,7 +704,6 @@ def newsletter_block(lang: str) -> str:
         f'font:500 12px \'IBM Plex Mono\',monospace;cursor:pointer">{btn}</button>'
         f'<p data-newsletter-status hidden style="margin:0;font:400 12px \'IBM Plex Mono\',monospace"></p>'
         f"</form></div></section>"
-        f'<script src="/assets/js/newsletter.js" defer></script>'
     )
 
 
@@ -1138,7 +1137,7 @@ MOBILE_MAX_WIDTH_PX = 1099
 DESKTOP_MIN_WIDTH_PX = 1100
 DESKTOP_MAX_CONTENT_PX = 1400
 SITE_UX_CSS_HREF = "/assets/css/site-ux.css?v=8"
-SITE_UX_JS_SRC = "/assets/js/tht-mobile-nav.js?v=5"
+SITE_UX_JS_SRC = "/assets/js/tht-mobile-nav.js?v=6"
 # Inactive [fr/en] label on nav (#08090c / rgba(8,9,12,.92)); AA 4.5:1 vs ~3.2 for rgba(233,236,242,.4)
 NAV_LANG_INACTIVE_COLOR = "#767e8a"
 
@@ -1632,6 +1631,7 @@ def inject_site_ux_assets(template: str) -> str:
     template = template.replace("/assets/js/tht-mobile-nav.js?v=2", SITE_UX_JS_SRC)
     template = template.replace("/assets/js/tht-mobile-nav.js?v=3", SITE_UX_JS_SRC)
     template = template.replace("/assets/js/tht-mobile-nav.js?v=4", SITE_UX_JS_SRC)
+    template = template.replace("/assets/js/tht-mobile-nav.js?v=5", SITE_UX_JS_SRC)
     dup_css = re.compile(
         rf'<link rel="stylesheet" href="{re.escape(SITE_UX_CSS_HREF)}">\s*',
         re.MULTILINE,
@@ -1656,6 +1656,20 @@ def inject_site_ux_assets(template: str) -> str:
             template = template.replace("</head>", css_link + "\n</head>", 1)
     if SITE_UX_JS_SRC not in template and "</body>" in template:
         template = template.replace("</body>", js_tag + "\n</body>", 1)
+    return template
+
+
+NEWSLETTER_JS_TAG = '<script src="/assets/js/newsletter.js" defer></script>'
+
+
+def inject_newsletter_script_once(template: str) -> str:
+    template = re.sub(
+        r"\s*<script src=\"/assets/js/newsletter\.js\" defer></script>",
+        "",
+        template,
+    )
+    if NEWSLETTER_JS_TAG not in template and "</body>" in template:
+        template = template.replace("</body>", NEWSLETTER_JS_TAG + "\n</body>", 1)
     return template
 
 
@@ -1914,6 +1928,7 @@ def patch_template(template: str, page: str, lang: str) -> str:
         template = fix_newsletter(template, "fr")
         template = fix_newsletter(template, "en")
         template = fix_newsletter(template, "no")
+        template = inject_newsletter_script_once(template)
         template = template.replace(
             "https://www.youtube.com/watch?v=K9OICzieSfc",
             "https://www.youtube.com/watch?v=TjewwAOC488",
