@@ -1136,6 +1136,9 @@ def set_default_locale(template: str, lang: str) -> str:
     return template
 MOBILE_MAX_WIDTH_PX = 1099
 DESKTOP_MIN_WIDTH_PX = 1100
+DESKTOP_MAX_CONTENT_PX = 1400
+SITE_UX_CSS_HREF = "/assets/css/site-ux.css?v=8"
+SITE_UX_JS_SRC = "/assets/js/tht-mobile-nav.js?v=5"
 # Inactive [fr/en] label on nav (#08090c / rgba(8,9,12,.92)); AA 4.5:1 vs ~3.2 for rgba(233,236,242,.4)
 NAV_LANG_INACTIVE_COLOR = "#767e8a"
 
@@ -1244,8 +1247,8 @@ def mobile_responsive_css() -> str:
       min-width: 0 !important;
       border-right: none !important;
     }}
-    [data-screen-label] div[style*="display: flex"]:not([style*="flex-direction: column"]):not([style*="flex-direction:column"]):not([style*="position: sticky"]):not([style*="position:sticky"]):not([style*="position: absolute"]):not([style*="position:absolute"]),
-    [data-screen-label] div[style*="display:flex"]:not([style*="flex-direction:column"]):not([style*="flex-direction: column"]):not([style*="position:sticky"]):not([style*="position: sticky"]):not([style*="position:absolute"]):not([style*="position: absolute"]) {{
+    [data-screen-label] div[style*="display: flex"]:not([style*="flex-direction: column"]):not([style*="flex-direction:column"]):not([style*="position: sticky"]):not([style*="position:sticky"]):not([style*="position: absolute"]):not([style*="position:absolute"]):not(.fleur-car),
+    [data-screen-label] div[style*="display:flex"]:not([style*="flex-direction:column"]):not([style*="flex-direction: column"]):not([style*="position:sticky"]):not([style*="position: sticky"]):not([style*="position:absolute"]):not([style*="position: absolute"]):not(.fleur-car) {{
       flex-direction: column !important;
       align-items: stretch !important;
       flex-wrap: nowrap !important;
@@ -1261,17 +1264,24 @@ def mobile_responsive_css() -> str:
     }}
     [data-screen-label] div[style*="position: sticky"],
     [data-screen-label] div[style*="position:sticky"] {{
-      flex-wrap: wrap !important;
-      justify-content: flex-start !important;
+      flex-direction: row !important;
+      flex-wrap: nowrap !important;
+      justify-content: space-between !important;
       align-items: center !important;
-      gap: 10px 12px !important;
-      padding: 12px 16px !important;
+      gap: 8px !important;
+      padding: 10px 16px !important;
       width: 100% !important;
       max-width: 100% !important;
+      max-height: 72px !important;
       box-sizing: border-box !important;
+      overflow: hidden !important;
     }}
-    [data-screen-label] div[style*="position: sticky"] > *,
-    [data-screen-label] div[style*="position:sticky"] > * {{
+    [data-screen-label] div[style*="position: sticky"][style*="top: 0"] > div,
+    [data-screen-label] div[style*="position:sticky"][style*="top: 0"] > div {{
+      display: none !important;
+    }}
+    [data-screen-label] div[style*="position: sticky"] > *:not(div),
+    [data-screen-label] div[style*="position:sticky"] > *:not(div) {{
       flex: 0 1 auto !important;
       max-width: 100% !important;
     }}
@@ -1309,7 +1319,7 @@ def mobile_responsive_css() -> str:
       width: 100% !important;
       max-width: 100% !important;
     }}
-    div[style*="justify-content:space-between"]:not([style*="position:absolute"]) {{
+    div[style*="justify-content:space-between"]:not([style*="position:absolute"]):not([style*="position:sticky"]):not([style*="position: sticky"]) {{
       flex-direction: column !important;
       align-items: flex-start !important;
       gap: 12px !important;
@@ -1585,6 +1595,70 @@ def fix_bundle_nav_links(template: str, lang: str) -> str:
     return template
 
 
+def fix_hardcoded_locale_nav_links(template: str, lang: str) -> str:
+    """Rewrite stray /en/... header links on FR/NO bundles (Cherche en corps ship state)."""
+    if lang == "en":
+        return template
+
+    def to_locale(en_path: str) -> str:
+        rest = en_path[len("/en") :]
+        if lang == "fr":
+            if not rest or rest == "/":
+                return "/"
+            return rest if rest.startswith("/") else f"/{rest}"
+        prefix = lang_path_prefix(lang)
+        if not rest or rest == "/":
+            return f"{prefix}/"
+        rest = rest if rest.startswith("/") else f"/{rest}"
+        return f"{prefix}{rest}"
+
+    def repl(m: re.Match[str]) -> str:
+        return f'href="{to_locale(m.group(1))}"'
+
+    return re.sub(r'href="(/en(?:/[^"]*)?)"', repl, template)
+
+
+def inject_site_ux_assets(template: str) -> str:
+    css_link = f'<link rel="stylesheet" href="{SITE_UX_CSS_HREF}">'
+    js_tag = f'<script src="{SITE_UX_JS_SRC}" defer></script>'
+    template = template.replace("/assets/css/site-ux.css?v=1", SITE_UX_CSS_HREF)
+    template = template.replace("/assets/css/site-ux.css?v=2", SITE_UX_CSS_HREF)
+    template = template.replace("/assets/css/site-ux.css?v=3", SITE_UX_CSS_HREF)
+    template = template.replace("/assets/css/site-ux.css?v=4", SITE_UX_CSS_HREF)
+    template = template.replace("/assets/css/site-ux.css?v=5", SITE_UX_CSS_HREF)
+    template = template.replace("/assets/css/site-ux.css?v=6", SITE_UX_CSS_HREF)
+    template = template.replace("/assets/css/site-ux.css?v=7", SITE_UX_CSS_HREF)
+    template = template.replace("/assets/js/tht-mobile-nav.js?v=1", SITE_UX_JS_SRC)
+    template = template.replace("/assets/js/tht-mobile-nav.js?v=2", SITE_UX_JS_SRC)
+    template = template.replace("/assets/js/tht-mobile-nav.js?v=3", SITE_UX_JS_SRC)
+    template = template.replace("/assets/js/tht-mobile-nav.js?v=4", SITE_UX_JS_SRC)
+    dup_css = re.compile(
+        rf'<link rel="stylesheet" href="{re.escape(SITE_UX_CSS_HREF)}">\s*',
+        re.MULTILINE,
+    )
+    if template.count(SITE_UX_CSS_HREF) > 1:
+        seen = 0
+
+        def keep_one_css(m: re.Match[str]) -> str:
+            nonlocal seen
+            seen += 1
+            return m.group(0) if seen == 1 else ""
+
+        template = dup_css.sub(keep_one_css, template)
+    if SITE_UX_CSS_HREF not in template:
+        if "bandeau.css" in template:
+            template = template.replace(
+                'href="/assets/css/bandeau.css?v=1">',
+                'href="/assets/css/bandeau.css?v=1">\n' + css_link,
+                1,
+            )
+        elif "</head>" in template:
+            template = template.replace("</head>", css_link + "\n</head>", 1)
+    if SITE_UX_JS_SRC not in template and "</body>" in template:
+        template = template.replace("</body>", js_tag + "\n</body>", 1)
+    return template
+
+
 def inject_document_seo(html: str, page: str, lang: str) -> str:
     meta = PAGE_META[page][lang]
     path = page_path(page, lang)
@@ -1809,6 +1883,7 @@ def patch_template(template: str, page: str, lang: str) -> str:
     template = fix_contact_email(template)
     template = set_default_locale(template, lang)
     template = fix_bundle_nav_links(template, lang)
+    template = fix_hardcoded_locale_nav_links(template, lang)
     # Keep @font-face src as manifest UUIDs — the bundler split/join would break /assets/fonts/<uuid>.woff2 paths.
     template = replace_uuids(template, uuid_map_global, include_fonts=False)
     template = fix_wp_urls(template)
@@ -1857,6 +1932,7 @@ def patch_template(template: str, page: str, lang: str) -> str:
         template = apply_site_no_copy(template, page)
     if lang == "fr":
         template = apply_fr_native_copy(template, protect=(HOMEPAGE_AGENDA_ROWS_OUILI,))
+    template = inject_site_ux_assets(template)
     return inject_mobile_responsive_css(template)
 
 

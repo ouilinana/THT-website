@@ -1,0 +1,11 @@
+---
+description: Fleur page editorial copy is owned by Ouili — layout/CSS only unless approved
+globs: fleur.html,en/fleur.html,no/fleur.html
+---
+
+# Fleur copy protection
+
+- **Do not** change wording, labels, or editorial content in Fleur bundles unless Ouili explicitly approves.
+- **Allowed:** CSS (`site-ux.css`, etc.), layout, JS, images paths, i18n plumbing that does not alter approved FR copy semantics.
+- **After approved copy edits** to `fleur.html`, update `tests/fixtures/fleur_fr_bundle.sha256` (see `tests/README.md`).
+- CI enforces the checksum via `tests/test_fleur_copy_guard.py`.

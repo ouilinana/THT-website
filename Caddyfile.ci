@@ -1,0 +1,18 @@
+{
+	admin off
+	persist_config off
+	auto_https off
+}
+
+:8080 {
+	root * {env.CI_SITE_ROOT}
+	encode gzip
+
+	redir /index / 308
+	redir /index.html / 308
+	redir /en /en/ 308
+	redir /no /no/ 308
+
+	try_files {path} {path}.html {path}/index.html
+	file_server
+}

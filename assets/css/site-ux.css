@@ -1,0 +1,283 @@
+/* Global UX fixes: desktop cap, contrast, mobile nav chrome. Complements #tht-responsive. */
+
+@media (min-width: 1100px) {
+  [data-screen-label] {
+    max-width: 1400px !important;
+    margin-left: auto !important;
+    margin-right: auto !important;
+    box-sizing: border-box;
+  }
+}
+
+@media (min-width: 1100px) {
+  [data-screen-label] div[style*="line-height: 1.7"],
+  [data-screen-label] div[style*="line-height:1.7"],
+  [data-screen-label] div[style*="line-height: 1.65"],
+  [data-screen-label] div[style*="line-height:1.65"] {
+    max-width: 72ch;
+  }
+}
+
+/* Cherche en corps — browsers serialize inline hex as rgb() in DOM */
+[data-screen-label] [style*="rgb(31, 43, 69)"],
+[data-screen-label] [style*="rgb(31,43, 69)"],
+[data-screen-label] [style*="rgb(31, 43,69)"],
+[data-screen-label] [style*="color:#1f2b45"],
+[data-screen-label] [style*="color: #1f2b45"] {
+  color: #8cb4ec !important;
+}
+
+/* Fleur accent red on black */
+[data-screen-label] [style*="rgb(142, 27, 34)"],
+[data-screen-label] [style*="rgb(142,27,34)"],
+[data-screen-label] [style*="color:#8e1b22"],
+[data-screen-label] [style*="color: #8e1b22"],
+[data-screen-label] [style*="color:#b8323b"],
+[data-screen-label] [style*="color: #b8323b"] {
+  color: #e04f58 !important;
+}
+
+[data-screen-label] a[style*="color:rgba(233,236,242,.4)"],
+[data-screen-label] span[style*="color:rgba(233,236,242,.4)"],
+[data-screen-label] [style*="color:rgba(233,236,242,.4)"] a {
+  color: #9aa3b0 !important;
+}
+[data-screen-label] [style*="color:rgba(233,236,242,.6)"] {
+  color: #b8bec8 !important;
+}
+
+[data-screen-label] [style*="font:400 13px"],
+[data-screen-label] [style*="font: 400 13px"],
+[data-screen-label] [style*="font:400 12px"],
+[data-screen-label] [style*="font: 400 12px"] {
+  font-size: 15px !important;
+  line-height: 1.55 !important;
+}
+
+@media (max-width: 1099px) {
+  [data-screen-label] p {
+    font-size: 15px !important;
+    line-height: 1.55 !important;
+  }
+}
+
+@media (max-width: 1099px) {
+  [data-screen-label] img[src*="/assets/images/logos/logo-gpseo"],
+  [data-screen-label] img[src*="/assets/images/logos/logo-chateau"],
+  [data-screen-label] img[src*="/assets/images/logos/logo-le-sax"],
+  [data-screen-label] img[src*="/assets/images/logos/logo-cafe"],
+  [data-screen-label] img[src*="/assets/images/logos/logo-scene"],
+  [data-screen-label] img[src*="/assets/images/logos/logo-le-chaplin"] {
+    max-height: 52px !important;
+    width: auto !important;
+    max-width: min(38vw, 150px) !important;
+    object-fit: contain !important;
+  }
+}
+
+@media (max-width: 1099px) {
+  .fleur-car {
+    display: flex !important;
+    flex-direction: row !important;
+    flex-wrap: nowrap !important;
+    overflow-x: auto !important;
+    -webkit-overflow-scrolling: touch;
+    scroll-snap-type: x mandatory;
+    max-height: none !important;
+    width: 100% !important;
+  }
+  .fleur-car img {
+    flex: 0 0 min(78vw, 320px) !important;
+    width: min(78vw, 320px) !important;
+    min-width: min(78vw, 320px) !important;
+    max-width: none !important;
+    height: auto !important;
+    aspect-ratio: 4 / 3;
+    object-fit: cover;
+    scroll-snap-align: start;
+  }
+}
+
+/* Fleur hero: unstack absolute overlays; partner logos in their own row below the photo */
+@media (max-width: 1099px) {
+  [data-screen-label*="FLEUR"] div[style*="aspect-ratio"][style*="overflow: hidden"] {
+    display: flex !important;
+    flex-direction: column !important;
+    aspect-ratio: auto !important;
+    max-height: none !important;
+    height: auto !important;
+    overflow: visible !important;
+  }
+  [data-screen-label*="FLEUR"] div[style*="aspect-ratio"][style*="overflow: hidden"] > * {
+    position: static !important;
+    inset: auto !important;
+    transform: none !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+  }
+  [data-screen-label*="FLEUR"] div[style*="aspect-ratio"][style*="overflow: hidden"] > img {
+    order: 0 !important;
+    width: 100% !important;
+    height: auto !important;
+    min-height: 200px !important;
+    object-fit: cover !important;
+  }
+  [data-screen-label*="FLEUR"] div[style*="aspect-ratio"][style*="overflow: hidden"] > div:has(img[src*="logo-le-sax"]) {
+    order: 10 !important;
+    display: flex !important;
+    flex-wrap: wrap !important;
+    align-items: center !important;
+    gap: 10px 12px !important;
+    padding: 12px 20px !important;
+    background: #08090c !important;
+    border-top: 1px solid rgba(233, 236, 242, 0.12) !important;
+  }
+  [data-screen-label*="FLEUR"] div[style*="aspect-ratio"][style*="overflow: hidden"] > div:has(img[src*="logo-le-sax"]) img {
+    max-height: 38px !important;
+    width: auto !important;
+  }
+  [data-screen-label*="FLEUR"] div[style*="aspect-ratio"][style*="overflow: hidden"] > h1 {
+    order: 2 !important;
+    margin: 12px 0 0 !important;
+    padding-inline: 20px !important;
+    box-sizing: border-box !important;
+  }
+  /* Hero metadata lines (création / solo / durée / photos) sit as sibling divs */
+  [data-screen-label*="FLEUR"]
+    div[style*="aspect-ratio"][style*="overflow: hidden"]
+    > div:not(:has(img[src*="logo-le-sax"])):not(:empty) {
+    padding-inline: 20px !important;
+    box-sizing: border-box !important;
+  }
+}
+
+/* Hero / banner overlays: keep copy inside mobile gutters (photos stay full-bleed) */
+@media (max-width: 1099px) {
+  [data-screen-label] div[style*="overflow: hidden"] div[style*="position: absolute"]:not(:has(img)),
+  [data-screen-label] div[style*="overflow: hidden"] div[style*="position:absolute"]:not(:has(img)),
+  [data-screen-label] div[style*="overflow:hidden"] div[style*="position: absolute"]:not(:has(img)),
+  [data-screen-label] div[style*="overflow:hidden"] div[style*="position:absolute"]:not(:has(img)) {
+    left: 16px !important;
+    right: 16px !important;
+    width: auto !important;
+    max-width: none !important;
+    box-sizing: border-box !important;
+  }
+}
+
+@media (max-width: 1099px) {
+  [data-screen-label] footer a,
+  [data-screen-label] [style*="color:rgba(233,236,242,.4)"] span[style*="cursor:pointer"],
+  [data-screen-label] span[sc-camel-on-click] {
+    padding: 10px 6px;
+    margin: -6px;
+    min-height: 36px;
+    display: inline-flex;
+    align-items: center;
+  }
+
+  /* Compact sticky header: brand + hamburger only until drawer opens */
+  [data-screen-label] div[style*="position:sticky"][style*="top: 0"],
+  [data-screen-label] div[style*="position: sticky"][style*="top: 0"] {
+    position: sticky !important;
+    top: 0 !important;
+    z-index: 100 !important;
+    display: flex !important;
+    flex-direction: row !important;
+    flex-wrap: nowrap !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 12px !important;
+    padding: 12px 14px !important;
+    min-height: 56px !important;
+    max-height: 72px !important;
+    padding-top: max(12px, env(safe-area-inset-top, 0px)) !important;
+    box-sizing: border-box !important;
+    overflow: hidden !important;
+  }
+
+  [data-screen-label] div[style*="position:sticky"][style*="top: 0"] > div,
+  [data-screen-label] div[style*="position: sticky"][style*="top: 0"] > div,
+  .tht-nav-collapsed {
+    display: none !important;
+  }
+
+  [data-screen-label] div[style*="position:sticky"][style*="top: 0"] > a:first-of-type,
+  [data-screen-label] div[style*="position: sticky"][style*="top: 0"] > a:first-of-type {
+    flex: 1 1 auto !important;
+    min-width: 0 !important;
+    max-width: calc(100% - 52px) !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    white-space: nowrap !important;
+  }
+
+  .tht-menu-btn {
+    flex: 0 0 44px !important;
+    display: inline-flex !important;
+    flex-direction: column !important;
+    justify-content: center !important;
+    align-items: center !important;
+    gap: 5px !important;
+    width: 44px !important;
+    height: 44px !important;
+    padding: 8px !important;
+    margin: 0 !important;
+    border: 1px solid rgba(233, 236, 242, 0.28) !important;
+    border-radius: 2px !important;
+    background: rgba(8, 9, 12, 0.95) !important;
+    cursor: pointer !important;
+    color: #e9ecf2 !important;
+    box-sizing: border-box !important;
+  }
+  .tht-menu-btn span {
+    display: block !important;
+    height: 2px !important;
+    width: 20px !important;
+    background: currentColor !important;
+    border-radius: 1px !important;
+  }
+  .tht-menu-btn.tht-menu-open span:nth-child(1) {
+    transform: translateY(7px) rotate(45deg);
+  }
+  .tht-menu-btn.tht-menu-open span:nth-child(2) {
+    opacity: 0;
+  }
+  .tht-menu-btn.tht-menu-open span:nth-child(3) {
+    transform: translateY(-7px) rotate(-45deg);
+  }
+
+  .tht-nav-drawer[hidden] {
+    display: none !important;
+  }
+  .tht-nav-drawer:not([hidden]) {
+    display: block !important;
+    position: fixed !important;
+    top: 72px !important;
+    left: 0 !important;
+    right: 0 !important;
+    max-height: calc(100dvh - 72px) !important;
+    overflow-y: auto !important;
+    z-index: 99 !important;
+    background: rgba(8, 9, 12, 0.98) !important;
+    border-bottom: 1px solid rgba(233, 236, 242, 0.12) !important;
+    padding: 16px 20px 24px !important;
+    font: 400 13px "IBM Plex Mono", monospace !important;
+  }
+  .tht-nav-drawer a {
+    display: flex !important;
+    align-items: center !important;
+    gap: 12px !important;
+    padding: 12px 4px !important;
+    color: #e9ecf2 !important;
+    text-decoration: none !important;
+    border-bottom: 1px solid rgba(233, 236, 242, 0.08) !important;
+  }
+  .tht-nav-drawer a img {
+    max-height: 28px !important;
+    width: auto !important;
+  }
+  body.tht-nav-open {
+    overflow: hidden !important;
+  }
+}
