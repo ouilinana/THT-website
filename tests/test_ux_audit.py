@@ -13,6 +13,10 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 
 import build_site as bs  # noqa: E402
+from mobile_text_gutter_audit import (  # noqa: E402
+    ALL_EIGHTEEN_MOBILE_PATHS,
+    MOBILE_TEXT_GUTTER_AUDIT_JS,
+)
 
 MAIN_PAGES = [
     "index.html",
@@ -298,3 +302,40 @@ def test_fleur_hero_metadata_mobile_gutter():
             assert inset.get("h1TextL") is not None and inset["h1TextL"] >= 14, f"{path}: title flush {inset}"
             assert inset.get("metaPad", 0) >= 14, f"{path}: metadata padding {inset['metaPad']}"
         browser.close()
+
+
+@pytest.mark.skipif(not _server_reachable(), reason="local Caddy on :8080 required")
+def test_mobile_text_gutters_all_eighteen_pages():
+    """Every visible text rect on 390px routes stays inside ~14px side gutters."""
+    pytest.importorskip("playwright.sync_api")
+    from playwright.sync_api import sync_playwright
+
+    failures: list[str] = []
+    exceptions_logged: list[str] = []
+    with sync_playwright() as p:
+        browser = p.chromium.launch()
+        page = browser.new_page(viewport={"width": MOBILE_W, "height": 844})
+        for path in ALL_EIGHTEEN_MOBILE_PATHS:
+            page.goto(LOCAL + path, wait_until="load", timeout=120_000)
+            page.wait_for_selector("[data-screen-label]", timeout=90_000)
+            page.wait_for_timeout(800)
+            result = page.evaluate(MOBILE_TEXT_GUTTER_AUDIT_JS)
+            for row in result.get("allowed", []):
+                exceptions_logged.append(
+                    f"{path} ({row['reason']}): \"{row['snippet'][:48]}\" "
+                    f"left={row['left']} right={row['right']}"
+                )
+            for row in result.get("violations", []):
+                sides = []
+                if row["badLeft"]:
+                    sides.append(f"left={row['left']}px")
+                if row["badRight"]:
+                    sides.append(f"right={row['right']}px")
+                failures.append(
+                    f"{path}: [{', '.join(sides)}] <{row['tag']}> \"{row['snippet']}\""
+                )
+        browser.close()
+
+    if exceptions_logged:
+        print("Mobile gutter allowed exceptions:\\n" + "\\n".join(exceptions_logged))
+    assert not failures, "Text flush to viewport edge:\\n" + "\\n".join(failures)

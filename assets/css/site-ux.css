@@ -142,6 +142,20 @@
   }
 }
 
+/* Hero / banner overlays: keep copy inside mobile gutters (photos stay full-bleed) */
+@media (max-width: 1099px) {
+  [data-screen-label] div[style*="overflow: hidden"] div[style*="position: absolute"]:not(:has(img)),
+  [data-screen-label] div[style*="overflow: hidden"] div[style*="position:absolute"]:not(:has(img)),
+  [data-screen-label] div[style*="overflow:hidden"] div[style*="position: absolute"]:not(:has(img)),
+  [data-screen-label] div[style*="overflow:hidden"] div[style*="position:absolute"]:not(:has(img)) {
+    left: 16px !important;
+    right: 16px !important;
+    width: auto !important;
+    max-width: none !important;
+    box-sizing: border-box !important;
+  }
+}
+
 @media (max-width: 1099px) {
   [data-screen-label] footer a,
   [data-screen-label] [style*="color:rgba(233,236,242,.4)"] span[style*="cursor:pointer"],
