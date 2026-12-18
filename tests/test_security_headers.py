@@ -16,7 +16,7 @@ from security_policy import (  # noqa: E402
 
 
 def test_caddyfile_uses_shared_csp():
-    text = (ROOT / "Caddyfile").read_text(encoding="utf-8")
+    text = (ROOT / "Caddyfile").read_text(encoding="utf-8").replace('\\"', '"')
     assert CONTENT_SECURITY_POLICY in text
     assert PERMISSIONS_POLICY in text
     assert "header Content-Security-Policy" in text
