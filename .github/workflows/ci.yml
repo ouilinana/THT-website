@@ -1,0 +1,48 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    env:
+      CI: "true"
+      CI_SITE_ROOT: ${{ github.workspace }}
+      THT_TEST_BASE_URL: http://127.0.0.1:8080
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements-dev.txt
+
+      - name: Install Python deps
+        run: pip install -r requirements-dev.txt
+
+      - name: Install Playwright Chromium
+        run: python -m playwright install chromium --with-deps
+
+      - name: Install Caddy
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y debian-keyring debian-archive-keyring apt-transport-https curl
+          curl -1sLf 'https://dl.cloudsmith.io/public/caddy/stable/gpg.key' | sudo gpg --dearmor -o /usr/share/keyrings/caddy-stable-archive-keyring.gpg
+          curl -1sLf 'https://dl.cloudsmith.io/public/caddy/stable/debian.deb.txt' | sudo tee /etc/apt/sources.list.d/caddy-stable.list
+          sudo apt-get update
+          sudo apt-get install -y caddy
+
+      - name: Start static site
+        run: |
+          caddy run --config Caddyfile.ci --adapter caddyfile &
+          for i in $(seq 1 40); do
+            curl -sf -o /dev/null http://127.0.0.1:8080/ && break
+            sleep 0.25
+          done
+          curl -sf -o /dev/null http://127.0.0.1:8080/no/
+
+      - name: Pytest (static + guardrails)
+        run: pytest tests/ -q --tb=short
