@@ -127,6 +127,91 @@ def test_desktop_root_max_width_1400_centered():
 
 
 @pytest.mark.skipif(not _server_reachable(), reason="local Caddy on :8080 required")
+def test_cherche_distribution_heading_contrast():
+    pytest.importorskip("playwright.sync_api")
+    from playwright.sync_api import sync_playwright
+
+    with sync_playwright() as p:
+        browser = p.chromium.launch()
+        page = browser.new_page(viewport={"width": 1920, "height": 1080})
+        page.goto(f"{LOCAL}/cherche-en-corps", wait_until="load", timeout=120_000)
+        page.wait_for_selector("[data-screen-label]", timeout=90_000)
+        rgb = page.evaluate(
+            """() => {
+              const el = [...document.querySelectorAll('[data-screen-label] *')]
+                .find(e => e.textContent && e.textContent.trim() === 'Distribution');
+              return el ? getComputedStyle(el).color : null;
+            }"""
+        )
+        browser.close()
+    assert rgb == "rgb(140, 180, 236)", f"Distribution color {rgb}"
+
+
+@pytest.mark.skipif(not _server_reachable(), reason="local Caddy on :8080 required")
+def test_mobile_header_nav_hidden_until_drawer():
+    pytest.importorskip("playwright.sync_api")
+    from playwright.sync_api import sync_playwright
+
+    pages = [
+        "/",
+        "/en/",
+        "/no/",
+        "/cherche-en-corps",
+        "/en/cherche-en-corps",
+        "/no/cherche-en-corps",
+        "/windows",
+        "/en/windows",
+        "/no/windows",
+        "/fleur",
+        "/en/fleur",
+        "/no/fleur",
+        "/ateliers",
+        "/en/ateliers",
+        "/no/ateliers",
+        "/contact",
+        "/en/contact",
+        "/no/contact",
+    ]
+    with sync_playwright() as p:
+        browser = p.chromium.launch()
+        page = browser.new_page(viewport={"width": 390, "height": 844})
+        for path in pages:
+            page.goto(LOCAL + path, wait_until="load", timeout=120_000)
+            page.wait_for_selector("[data-screen-label]", timeout=90_000)
+            page.wait_for_selector(".tht-menu-btn", timeout=30_000)
+            visible = page.evaluate(
+                """() => {
+                  const header = document.querySelector(
+                    'div[style*="position:sticky"][style*="top: 0"], div[style*="position: sticky"][style*="top: 0"]'
+                  );
+                  if (!header) return { err: 'no header' };
+                  const nav = header.querySelector(':scope > div');
+                  const booking = [...header.querySelectorAll('a, span')]
+                    .find(e => (e.textContent || '').includes('booking'));
+                  const navShown = nav && getComputedStyle(nav).display !== 'none';
+                  const bookingShown = booking && booking.offsetParent !== null;
+                  const btn = header.querySelector('.tht-menu-btn');
+                  const btnBox = btn ? btn.getBoundingClientRect() : null;
+                  const headerBox = header.getBoundingClientRect();
+                  return {
+                    navShown,
+                    bookingShown,
+                    headerH: headerBox.height,
+                    btnTop: btnBox ? btnBox.top : null,
+                    btnBottom: btnBox ? btnBox.bottom : null,
+                  };
+                }"""
+            )
+            assert not visible.get("navShown"), f"{path}: nav still visible"
+            assert not visible.get("bookingShown"), f"{path}: booking link visible in header"
+            assert visible.get("headerH", 999) <= 80, f"{path}: header {visible.get('headerH')}px"
+            if visible.get("btnTop") is not None:
+                assert visible["btnTop"] >= 0, f"{path}: menu button clipped top"
+                assert visible["btnBottom"] <= 85, f"{path}: menu button clipped bottom"
+        browser.close()
+
+
+@pytest.mark.skipif(not _server_reachable(), reason="local Caddy on :8080 required")
 def test_mobile_header_height_compact():
     pytest.importorskip("playwright.sync_api")
     from playwright.sync_api import sync_playwright

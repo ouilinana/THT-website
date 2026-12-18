@@ -36,7 +36,9 @@ def main() -> int:
             for slug, path in SHOTS:
                 page.goto(BASE + path, wait_until="load", timeout=120_000)
                 page.wait_for_selector("[data-screen-label]", timeout=90_000)
-                page.wait_for_timeout(800)
+                if w <= 1099:
+                    page.wait_for_selector(".tht-menu-btn", timeout=30_000)
+                page.wait_for_timeout(400)
                 out = OUT / f"{slug}_{vp_name}.png"
                 page.screenshot(path=str(out), full_page=vp_name != "390x844")
                 print("wrote", out)

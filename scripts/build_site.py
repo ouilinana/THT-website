@@ -1137,8 +1137,8 @@ def set_default_locale(template: str, lang: str) -> str:
 MOBILE_MAX_WIDTH_PX = 1099
 DESKTOP_MIN_WIDTH_PX = 1100
 DESKTOP_MAX_CONTENT_PX = 1400
-SITE_UX_CSS_HREF = "/assets/css/site-ux.css?v=1"
-SITE_UX_JS_SRC = "/assets/js/tht-mobile-nav.js?v=1"
+SITE_UX_CSS_HREF = "/assets/css/site-ux.css?v=5"
+SITE_UX_JS_SRC = "/assets/js/tht-mobile-nav.js?v=5"
 # Inactive [fr/en] label on nav (#08090c / rgba(8,9,12,.92)); AA 4.5:1 vs ~3.2 for rgba(233,236,242,.4)
 NAV_LANG_INACTIVE_COLOR = "#767e8a"
 
@@ -1274,10 +1274,14 @@ def mobile_responsive_css() -> str:
       max-width: 100% !important;
       max-height: 72px !important;
       box-sizing: border-box !important;
-      overflow: visible !important;
+      overflow: hidden !important;
     }}
-    [data-screen-label] div[style*="position: sticky"] > *,
-    [data-screen-label] div[style*="position:sticky"] > * {{
+    [data-screen-label] div[style*="position: sticky"][style*="top: 0"] > div,
+    [data-screen-label] div[style*="position:sticky"][style*="top: 0"] > div {{
+      display: none !important;
+    }}
+    [data-screen-label] div[style*="position: sticky"] > *:not(div),
+    [data-screen-label] div[style*="position:sticky"] > *:not(div) {{
       flex: 0 1 auto !important;
       max-width: 100% !important;
     }}
@@ -1617,6 +1621,27 @@ def fix_hardcoded_locale_nav_links(template: str, lang: str) -> str:
 def inject_site_ux_assets(template: str) -> str:
     css_link = f'<link rel="stylesheet" href="{SITE_UX_CSS_HREF}">'
     js_tag = f'<script src="{SITE_UX_JS_SRC}" defer></script>'
+    template = template.replace("/assets/css/site-ux.css?v=1", SITE_UX_CSS_HREF)
+    template = template.replace("/assets/css/site-ux.css?v=2", SITE_UX_CSS_HREF)
+    template = template.replace("/assets/css/site-ux.css?v=3", SITE_UX_CSS_HREF)
+    template = template.replace("/assets/css/site-ux.css?v=4", SITE_UX_CSS_HREF)
+    template = template.replace("/assets/js/tht-mobile-nav.js?v=1", SITE_UX_JS_SRC)
+    template = template.replace("/assets/js/tht-mobile-nav.js?v=2", SITE_UX_JS_SRC)
+    template = template.replace("/assets/js/tht-mobile-nav.js?v=3", SITE_UX_JS_SRC)
+    template = template.replace("/assets/js/tht-mobile-nav.js?v=4", SITE_UX_JS_SRC)
+    dup_css = re.compile(
+        rf'<link rel="stylesheet" href="{re.escape(SITE_UX_CSS_HREF)}">\s*',
+        re.MULTILINE,
+    )
+    if template.count(SITE_UX_CSS_HREF) > 1:
+        seen = 0
+
+        def keep_one_css(m: re.Match[str]) -> str:
+            nonlocal seen
+            seen += 1
+            return m.group(0) if seen == 1 else ""
+
+        template = dup_css.sub(keep_one_css, template)
     if SITE_UX_CSS_HREF not in template:
         if "bandeau.css" in template:
             template = template.replace(

@@ -4,3 +4,10 @@
 @font-face { font-family:'Josefin Sans'; src:url(/assets/fonts/josefin-sans-600.woff2) format('woff2'); font-weight:600; font-display:swap; }
 body { background:#000 !important; font-family:'Josefin Sans',sans-serif !important; color:#fff; }
 [style*="Bebas Neue"], [style*="IBM Plex Mono"] { font-family:'Josefin Sans',sans-serif !important; }
+
+/* Accent navy headings/prices (inline rgb after hydration) */
+[data-screen-label] [style*="rgb(31, 43, 69)"],
+[data-screen-label] [style*="color:#1f2b45"],
+[data-screen-label] [style*="color: #1f2b45"] {
+  color: #8cb4ec !important;
+}
