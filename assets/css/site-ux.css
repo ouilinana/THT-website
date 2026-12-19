@@ -198,7 +198,8 @@
 
   [data-screen-label] div[style*="position:sticky"][style*="top: 0"] > div,
   [data-screen-label] div[style*="position: sticky"][style*="top: 0"] > div,
-  .tht-nav-collapsed {
+  [data-screen-label] div[style*="position:sticky"][style*="top: 0"] .tht-nav-collapsed,
+  [data-screen-label] div[style*="position: sticky"][style*="top: 0"] .tht-nav-collapsed {
     display: none !important;
   }
 
@@ -247,10 +248,10 @@
     transform: translateY(-7px) rotate(-45deg);
   }
 
-  .tht-nav-drawer[hidden] {
+  .tht-nav-drawer:not(.tht-nav-drawer-is-open) {
     display: none !important;
   }
-  .tht-nav-drawer:not([hidden]) {
+  .tht-nav-drawer.tht-nav-drawer-is-open {
     display: block !important;
     position: fixed !important;
     top: 72px !important;
@@ -263,6 +264,12 @@
     border-bottom: 1px solid rgba(233, 236, 242, 0.12) !important;
     padding: 16px 20px 24px !important;
     font: 400 13px "IBM Plex Mono", monospace !important;
+  }
+  .tht-nav-drawer > div,
+  .tht-nav-drawer .tht-nav-collapsed {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 0 !important;
   }
   .tht-nav-drawer a {
     display: flex !important;

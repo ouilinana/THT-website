@@ -148,7 +148,7 @@ def patch_bundler_dynamic_scripts(html: str) -> str:
       if (!window.matchMedia('(max-width: 1099px)').matches) return;
       var marker = document.querySelector('script[src*="tht-mobile-nav"]');
       var src = marker && marker.getAttribute('src');
-      if (!src) src = '/assets/js/tht-mobile-nav.js?v=6';
+      if (!src) src = '/assets/js/tht-mobile-nav.js?v=7';
       if (src.indexOf('http') !== 0 && src.indexOf('blob:') !== 0) {
         src = new URL(src, location.href).href;
       }

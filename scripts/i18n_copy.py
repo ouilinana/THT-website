@@ -249,8 +249,8 @@ SITE_EN_NO: list[tuple[str, str]] = [
     ("THT Company", "THT company"),
     ("workshops", "verksteder"),
     ("WORKS · WORKSHOPS · EVENTS", "VERK · VERKSTEDER · ARRANGEMENTER"),
-    ("Urban dance.", "Urban dance."),
-    ("First and foremost, dance.", "Først og fremst, dans."),
+    ("Move the gaze.", "Bevege blikket."),
+    ("Question our certainties.", "Utfordre det vi tar for gitt."),
     (
         "Far from preconceived images, THT presents hip-hop and bboying for what they truly are: dance.",
         "Langt fra forutinntatte bilder viser THT hip-hop og bboying for det de virkelig er: dans.",
