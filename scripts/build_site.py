@@ -1136,8 +1136,8 @@ def set_default_locale(template: str, lang: str) -> str:
 MOBILE_MAX_WIDTH_PX = 1099
 DESKTOP_MIN_WIDTH_PX = 1100
 DESKTOP_MAX_CONTENT_PX = 1400
-SITE_UX_CSS_HREF = "/assets/css/site-ux.css?v=8"
-SITE_UX_JS_SRC = "/assets/js/tht-mobile-nav.js?v=6"
+SITE_UX_CSS_HREF = "/assets/css/site-ux.css?v=9"
+SITE_UX_JS_SRC = "/assets/js/tht-mobile-nav.js?v=7"
 # Inactive [fr/en] label on nav (#08090c / rgba(8,9,12,.92)); AA 4.5:1 vs ~3.2 for rgba(233,236,242,.4)
 NAV_LANG_INACTIVE_COLOR = "#767e8a"
 
@@ -1617,6 +1617,31 @@ def fix_hardcoded_locale_nav_links(template: str, lang: str) -> str:
     return re.sub(r'href="(/en(?:/[^"]*)?)"', repl, template)
 
 
+def sync_shell_ux_asset_urls(html: str) -> str:
+    """Bump cache-busters in bundler shell HTML (outside the embedded template)."""
+    for old_css in (
+        "/assets/css/site-ux.css?v=1",
+        "/assets/css/site-ux.css?v=2",
+        "/assets/css/site-ux.css?v=3",
+        "/assets/css/site-ux.css?v=4",
+        "/assets/css/site-ux.css?v=5",
+        "/assets/css/site-ux.css?v=6",
+        "/assets/css/site-ux.css?v=7",
+        "/assets/css/site-ux.css?v=8",
+    ):
+        html = html.replace(old_css, SITE_UX_CSS_HREF)
+    for old_js in (
+        "/assets/js/tht-mobile-nav.js?v=1",
+        "/assets/js/tht-mobile-nav.js?v=2",
+        "/assets/js/tht-mobile-nav.js?v=3",
+        "/assets/js/tht-mobile-nav.js?v=4",
+        "/assets/js/tht-mobile-nav.js?v=5",
+        "/assets/js/tht-mobile-nav.js?v=6",
+    ):
+        html = html.replace(old_js, SITE_UX_JS_SRC)
+    return html
+
+
 def inject_site_ux_assets(template: str) -> str:
     css_link = f'<link rel="stylesheet" href="{SITE_UX_CSS_HREF}">'
     js_tag = f'<script src="{SITE_UX_JS_SRC}" defer></script>'
@@ -1627,11 +1652,13 @@ def inject_site_ux_assets(template: str) -> str:
     template = template.replace("/assets/css/site-ux.css?v=5", SITE_UX_CSS_HREF)
     template = template.replace("/assets/css/site-ux.css?v=6", SITE_UX_CSS_HREF)
     template = template.replace("/assets/css/site-ux.css?v=7", SITE_UX_CSS_HREF)
+    template = template.replace("/assets/css/site-ux.css?v=8", SITE_UX_CSS_HREF)
     template = template.replace("/assets/js/tht-mobile-nav.js?v=1", SITE_UX_JS_SRC)
     template = template.replace("/assets/js/tht-mobile-nav.js?v=2", SITE_UX_JS_SRC)
     template = template.replace("/assets/js/tht-mobile-nav.js?v=3", SITE_UX_JS_SRC)
     template = template.replace("/assets/js/tht-mobile-nav.js?v=4", SITE_UX_JS_SRC)
     template = template.replace("/assets/js/tht-mobile-nav.js?v=5", SITE_UX_JS_SRC)
+    template = template.replace("/assets/js/tht-mobile-nav.js?v=6", SITE_UX_JS_SRC)
     dup_css = re.compile(
         rf'<link rel="stylesheet" href="{re.escape(SITE_UX_CSS_HREF)}">\s*',
         re.MULTILINE,

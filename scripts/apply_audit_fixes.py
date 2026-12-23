@@ -90,6 +90,7 @@ def patch_deployed(html: str, page: str, lang: str) -> str:
     html = upgrade_bundler_responsive_restore(html)
     html = patch_bundler_dynamic_scripts(html)
     html = strip_bundler_thumbnail(html, page)
+    html = bs.sync_shell_ux_asset_urls(html)
     lang_attr = bs.html_lang_attr(lang)
     html = re.sub(r"<html(?:\s+lang=\"[a-z]+\")?>", f'<html lang="{lang_attr}">', html, count=1)
     return html
